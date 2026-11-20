@@ -1,0 +1,9 @@
+#!/bin/bash
+# Blocks commits that include anything from data/private/ (real room/reservation data).
+bad=$(git diff --cached --name-only | grep '^data/private/' | grep -v '^data/private/\.gitkeep$')
+if [ -n "$bad" ]; then
+  echo "COMMIT BLOCKED: private data staged:"
+  echo "$bad"
+  echo "Unstage with: git restore --staged <file>"
+  exit 1
+fi
