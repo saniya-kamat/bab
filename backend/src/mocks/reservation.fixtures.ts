@@ -1,4 +1,4 @@
-import type { RawReservationT } from "../../schemas/reservation.schema";
+import type { RawReservationT } from "../schemas/reservation.schema";
 
 /** All values below are invented. Nothing is derived from real 25Live data. */
 
@@ -21,7 +21,7 @@ export const MOCK_SPACES = [
 const pad = (n: number) => String(n).padStart(2, "0");
 /** local ISO string with explicit offset, e.g. 2026-11-24T07:00:00-05:00 */
 export const iso = (date: string, hour: number, min = 0, offset = "-05:00") =>
-  `dateT{pad(hour)}:pad(min):00{offset}`;
+  `${date}T${pad(hour)}:${pad(min)}:00${offset}`;
 
 export function makeRawReservation(
   i: number,

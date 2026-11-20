@@ -4,7 +4,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescritp": "^1.0.0",
+    "typescript": "^1.0.0",
     "vitest": "^5.1.0"
   }
 }

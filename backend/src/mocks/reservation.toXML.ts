@@ -1,4 +1,4 @@
-import type { RawReservationT } from "../../schemas/r25/reservation.schema";
+import type { RawReservationT } from "../schemas/reservation.schema";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -6,8 +6,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const tag = (k: string, v: unknown, href?: string) => {
   const attr = href ? ` xl:href="${esc(href)}"` : "";
   return v === undefined || v === "" || v === null
-    ? `<r25:k{attr}/>`
-    : `<r25:k{attr}>esc(String(v))</r25:{k}>`;
+    ? `<r25:${k}${attr}/>`
+    : `<r25:${k}${attr}>${esc(String(v))}</r25:${k}>`;
 };
 
 // Fields that carry an xl:href link in real 25Live responses.
@@ -27,12 +27,12 @@ export function toR25Xml(rs: RawReservationT[], pubdate = "2026-11-20T15:24:14-0
       const spaces = (Array.isArray(space_reservation) ? space_reservation : [])
         .map(
           (s: any) =>
-            `<r25:space_reservation xl:href="space.xml?space_id=esc(String(s.spaceid))">{Object.entries(s)
+            `<r25:space_reservation xl:href="space.xml?space_id=${esc(String(s.space_id))}">${Object.entries(s)
               .map(field)
               .join("")}</r25:space_reservation>`,
         )
         .join("");
-      return `<r25:reservation xl:href="reservation.xml?rsrv_id=esc(String(r.reservationid))">{Object.entries(rest)
+      return `<r25:reservation xl:href="reservation.xml?rsrv_id=${esc(String(r.reservation_id))}">${Object.entries(rest)
         .map(field)
         .join("")}${spaces}</r25:reservation>`;
     })
