@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { XMLParser } from "fast-xml-parser";
 import { RawReservation, ReservationsResponse } from "../src/schemas/reservation.schema";
 import { makeMockReservations, makeRawReservation, EDGE } from "../src/mocks/reservation.fixtures";
-import { toR25Xml } from "../src/mocks/reservation.toXml.ts";
+import { toR25Xml } from "../src/mocks/reservation.toXML.ts";
 
 const parser = new XMLParser({ removeNSPrefix: true, ignoreAttributes: true, parseTagValue: false });
 const parseXml = (xml: string) => ReservationsResponse.parse(parser.parse(xml));

@@ -86,8 +86,6 @@ dist
 # NitroJS
 .nitro/
 
-# Data
-data
 
 # vuepress build output
 .vuepress/dist
@@ -156,3 +154,4 @@ vite.config.ts.timestamp-*
 # --- B@B: real (private) Brown data. NEVER commit. ---
 data/private/*
 !data/private/.gitkeep
+.DS_Store
