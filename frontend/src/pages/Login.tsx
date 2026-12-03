@@ -9,6 +9,10 @@ import {
   isBrownEmail,
 } from '../lib/authErrors'
 
+/**
+ * sign in page, only allowing Brown google authorization or email link login
+ * redirect authenticated users to pages only accessible post login
+ */
 export default function Login() {
   const { session, loading } = useAuth()
   const location = useLocation()
@@ -27,6 +31,9 @@ export default function Login() {
 
   if (!loading && session) return <Navigate to={from} replace />
 
+  /**
+   * initiate google sign ins for @brown.edu emails only
+   */
   async function signInWithGoogle() {
     setError(null)
     setBusy(true)
@@ -34,6 +41,7 @@ export default function Login() {
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/login`,
+        // giving a hint to google's account picker to only show Brown accounts
         queryParams: { hd: 'brown.edu', prompt: 'select_account' },
       },
     })
@@ -43,6 +51,10 @@ export default function Login() {
     }
   }
 
+  /**
+   * validate that the entered email is a brown email and send a one time use
+   * sign in link
+   */
   async function sendLink(e: FormEvent) {
     e.preventDefault()
     setError(null)

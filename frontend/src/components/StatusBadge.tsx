@@ -7,6 +7,9 @@ const STATUS: Record<BookingStatus, { label: string; glyph: string }> = {
   cancelled: { label: 'Cancelled', glyph: '–' },
 }
 
+/**
+ * give an accessible label and symbol for a room booking's status
+ */
 export default function StatusBadge({ status }: { status: BookingStatus }) {
   const { label, glyph } = STATUS[status]
   return (

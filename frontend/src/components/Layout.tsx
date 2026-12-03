@@ -11,6 +11,9 @@ const TITLES: Record<string, string> = {
   '/login': 'Sign in',
 }
 
+/**
+ * layout component providing skip navigation, headers, route navigation, and main content area
+ */
 export default function Layout() {
     const { session, loading, signOut } = useAuth()
     const { role } = useRole()
@@ -23,8 +26,11 @@ export default function Layout() {
       if (previousPath.current === pathname) return
       const isFirstLoad = previousPath.current === null
       previousPath.current = pathname
+      // making sure keyboard or screen reader works naturally with first load
+      // don't jump focus when the page opens
       if (isFirstLoad) return
   
+      // move on to new page headings when we switch pages for screenreader/keyboard accessibility
       const heading = document.querySelector<HTMLElement>('#main-content h1')
       if (heading) {
         heading.tabIndex = -1
