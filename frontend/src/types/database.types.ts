@@ -357,6 +357,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      cobooking_pairs: {
+        Args: { p_room?: string };
+        Returns: {
+          other_room_id: string;
+          room_id: string;
+          user_count: number;
+        }[];
+      };
       decide_booking: {
         Args: { p_approve: boolean; p_booking_id: string; p_note?: string };
         Returns: {

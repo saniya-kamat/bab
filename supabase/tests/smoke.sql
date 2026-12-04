@@ -92,6 +92,7 @@ select pg_temp.fails('signed-out cannot read buildings',   $$select * from build
 select pg_temp.fails('signed-out cannot read busy blocks', $$select * from room_busy_blocks$$);
 select pg_temp.fails('signed-out cannot call search_rooms', $$select * from search_rooms()$$);
 select pg_temp.fails('signed-out cannot call approver_queue', $$select * from approver_queue()$$);  -- task 4
+select pg_temp.fails('signed-out cannot call cobooking_pairs', $$select * from cobooking_pairs()$$); -- task 9
 
 reset role;  -- back to admin so the setup below still works
 
@@ -221,5 +222,39 @@ select pg_temp.expect('admin sees all bookings',
 -- admin's queue = every pending booking in the system
 select pg_temp.expect('admin approver_queue sees all pending',
   (select count(*) from approver_queue()) = (select count(*) from bookings where status = 'pending'));
+
+-- ---------- co-booking pairs (task 9) ----------
+-- put at the very end so the booking counts checked above don't change.
+-- all 3 users book MOCK 101 + MOCK 214 (10+ days out, different hours so nothing overlaps)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
+select request_booking(pg_temp.room('MOCK 101'), pg_temp.t0() + interval '10 days', pg_temp.t0() + interval '10 days 1 hour');
+select request_booking(pg_temp.room('MOCK 214'), pg_temp.t0() + interval '10 days', pg_temp.t0() + interval '10 days 1 hour');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
+select request_booking(pg_temp.room('MOCK 101'), pg_temp.t0() + interval '10 days 2 hours', pg_temp.t0() + interval '10 days 3 hours');
+select request_booking(pg_temp.room('MOCK 214'), pg_temp.t0() + interval '10 days 2 hours', pg_temp.t0() + interval '10 days 3 hours');
+select request_booking(pg_temp.room('MOCK AUD'), pg_temp.t0() + interval '10 days 2 hours', pg_temp.t0() + interval '10 days 3 hours');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a003');
+select request_booking(pg_temp.room('MOCK 101'), pg_temp.t0() + interval '10 days 4 hours', pg_temp.t0() + interval '10 days 5 hours');
+select request_booking(pg_temp.room('MOCK 214'), pg_temp.t0() + interval '10 days 4 hours', pg_temp.t0() + interval '10 days 5 hours');
+
+-- check as a plain student, not admin
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
+
+-- 3 different people booked both 101 and 214 -> pair shows up with count 3
+select pg_temp.expect('cobooking pair with 3 users shows up',
+  (select user_count from cobooking_pairs()
+   where room_id = pg_temp.room('MOCK 101') and other_room_id = pg_temp.room('MOCK 214')) = 3);
+-- only sam + pat have both MOCK AUD and MOCK 101 -> under 3, so it must stay hidden
+select pg_temp.expect('cobooking pair with < 3 users is hidden',
+  not exists (select 1 from cobooking_pairs()
+              where room_id = pg_temp.room('MOCK AUD') and other_room_id = pg_temp.room('MOCK 101')));
+-- asking about one room only gives pairs for that room
+select pg_temp.expect('cobooking_pairs(room) filters to that room',
+  (select count(*) > 0 and bool_and(room_id = pg_temp.room('MOCK 214'))
+   from cobooking_pairs(pg_temp.room('MOCK 214'))));
+-- output columns are rooms + a count only: nothing that could identify a person
+select pg_temp.expect('cobooking_pairs returns no user ids',
+  pg_get_function_result('cobooking_pairs(uuid)'::regprocedure)
+    = 'TABLE(room_id uuid, other_room_id uuid, user_count integer)');
 
 reset role;
