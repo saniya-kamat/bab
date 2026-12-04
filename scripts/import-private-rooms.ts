@@ -4,7 +4,7 @@
 //   npx tsx scripts/import-private-rooms.ts                      # dry run (default): prints the plan counts
 //   npx tsx scripts/import-private-rooms.ts --apply              # writes to the database
 //   npx tsx scripts/import-private-rooms.ts --write-coords-template   # writes data/private/building_coords_template.csv
-//   options: --file data/private/brown_rooms_active.csv  --default-capacity 10  --on-bab
+//   options: --file data/private/brown_rooms_active.csv  --default-capacity 10  --keep-unknown-capacity  --on-bab
 //   Building coordinates: fill in data/private/building_coords.csv (building,lat,lng). --apply sets them.
 //
 // Needs a gitignored file .env.private at the repo root:
@@ -27,7 +27,11 @@ if (!file.startsWith("data/private/") && !file.includes("/data/private/")) {
 }
 if (!existsSync(file)) { console.error(`missing ${file}`); process.exit(1); }
 
-const plan = planImport(readFileSync(file, "utf8"), { defaultCapacity, onBab: flag("--on-bab") });
+const plan = planImport(readFileSync(file, "utf8"), {
+  defaultCapacity,
+  keepUnknownCapacity: flag("--keep-unknown-capacity"), // rooms with no capacity come in as "unknown"
+  onBab: flag("--on-bab"),
+});
 console.log(`plan: ${plan.buildings.length} buildings, ${plan.rooms.length} rooms`);
 console.log(`skipped: ${JSON.stringify(plan.skipped)}`);
 

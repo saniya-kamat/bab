@@ -7,6 +7,7 @@ import Browse from './pages/Browse'
 import { MapPage } from './pages/MapPage'
 import MyBookings from './pages/MyBookings'
 import Admin from './pages/Admin'
+import Approvals from './pages/Approvals'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound.tsx'
 
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/map" element={<MapPageWrapper />} />
           <Route path="/my-bookings" element={<MyBookings />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/approvals" element={<Approvals />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

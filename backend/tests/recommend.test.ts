@@ -55,6 +55,9 @@ describe("capacityScore", () => {
   it("shrinks for oversized rooms", () => {
     expect(capacityScore(30, 400)).toBeCloseTo(0.075);
   });
+  it("gives unknown capacity a middling 0.5", () => {
+    expect(capacityScore(30, null)).toBe(0.5);
+  });
 });
 
 describe("equipmentScore", () => {
@@ -108,6 +111,11 @@ describe("recommendNextRooms", () => {
   it("keeps a room at exactly group size but drops one seat under (capacity boundary)", () => {
     const recs = recommendNextRooms(input([room("exact", { capacity: 10 }), room("tiny", { capacity: 9 })]));
     expect(ids(recs)).toEqual(["exact"]);
+  });
+
+  it("keeps unknown-capacity rooms but ranks a known good fit above them", () => {
+    const recs = recommendNextRooms(input([room("mystery", { capacity: null }), room("fits", { capacity: 10 })]));
+    expect(ids(recs)).toEqual(["fits", "mystery"]); // 1.0 fit beats 0.5 "might fit"
   });
 
   it("excludes rooms the user's role can't book", () => {

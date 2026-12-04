@@ -16,7 +16,7 @@ export interface Room {
   building_id: string;
   name: string;
   formal_name: string | null;
-  capacity: number;
+  capacity: number | null; // null = unknown
   accessible: boolean;
   equipment: string[];
   approval_policy: "auto_approve" | "single_approver";

@@ -8,6 +8,7 @@
 import { mulberry32, MOCK_USER_ROLE, type HistoryEvent } from "../mocks/histories.ts";
 import {
   distanceMeters,
+  isEligible,
   recommendNextRooms,
   type RecommendInput,
   type Recommendation,
@@ -30,7 +31,7 @@ export type Ranker = (ctx: RankContext) => string[];
 
 /** Same hard filters the recommender applies, so baselines compete on the same candidate set. */
 export const eligibleRooms = (candidates: RoomCandidate[], groupSize: number): RoomCandidate[] =>
-  candidates.filter((r) => r.available && r.allowedRoles.includes(MOCK_USER_ROLE) && r.capacity >= groupSize);
+  candidates.filter((r) => isEligible(r, MOCK_USER_ROLE, groupSize)); // shared with recommend.ts so they never drift
 
 export function buildInput(candidates: RoomCandidate[], ctx: RankContext): RecommendInput {
   const last = candidates.find((c) => c.id === ctx.lastRoomId);

@@ -19,7 +19,7 @@ type RoomRow = {
   building_id: string
   name: string
   formal_name: string | null
-  capacity: number
+  capacity: number | null // null = capacity unknown (some real rooms don't list one)
   accessible: boolean
   equipment: string[] | null
   approval_policy: string
@@ -169,7 +169,7 @@ export default function Browse() {
       <ul>
         {shown.map(r => (
           <li key={r.id}>
-            {r.building_name} {r.name}: capacity {r.capacity}
+            {r.building_name} {r.name}: {r.capacity === null ? 'capacity unknown' : `capacity ${r.capacity}`}
             {r.accessible ? ', accessible' : ''}
             {r.equipment.length ? `, ${r.equipment.map(e => e.replace(/_/g, ' ')).join(', ')}` : ''}
             {r.on_kass_live ? '' : ' (Not yet on B@B)'}{' '}
@@ -179,7 +179,15 @@ export default function Browse() {
           </li>
         ))}
       </ul>
-      {selected && <RoomDetail ref={headingRef} room={selected} onClose={() => setSelectedId(null)} />}
+      {selected && (
+        <RoomDetail
+          ref={headingRef}
+          room={selected}
+          onClose={() => setSelectedId(null)}
+          defaultStart={filters.availableFrom} // if you searched a time window, the form starts with it
+          defaultEnd={filters.availableTo}
+        />
+      )}
     </>
   )
 }

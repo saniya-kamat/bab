@@ -16,7 +16,7 @@ describe("mock histories", () => {
 
   it("only books rooms that are bookable on B@B and that fit the group", () => {
     const byId = new Map(MOCK_CANDIDATES.map((c) => [c.id, c]));
-    expect(events.every((e) => byId.has(e.roomId) && byId.get(e.roomId)!.capacity >= e.groupSize)).toBe(true);
+    expect(events.every((e) => byId.has(e.roomId) && (byId.get(e.roomId)!.capacity ?? 0) >= e.groupSize)).toBe(true);
   });
 
   it("the 25 mock rooms give 23 bookable candidates", () => {

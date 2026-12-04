@@ -73,6 +73,12 @@ select pg_temp.fails('unknown booking_system rejected',
 -- non-https link should get rejected by the check constraint
 select pg_temp.fails('non-https booking url rejected',
   $$update rooms set official_booking_url = 'http://example.com' where name = 'MOCK 101'$$);
+-- unknown capacity (null) is allowed now, but 0 still isn't
+update rooms set capacity = null where name = 'MOCK 214';  -- would error if null weren't allowed
+select pg_temp.expect('room with unknown capacity can be stored',
+  (select capacity is null from rooms where name = 'MOCK 214'));
+select pg_temp.fails('capacity 0 still rejected',
+  $$update rooms set capacity = 0 where name = 'MOCK 101'$$);
 -- seed should've set FAKE LAB up as the "not on B@B" form room
 select pg_temp.expect('seed sets booking system for off-platform room',
   (select booking_system = 'form' and official_booking_url is not null
@@ -207,6 +213,11 @@ select pg_temp.expect('search excludes busy room',
     where name = 'MOCK AUD'));
 select pg_temp.expect('search filters by capacity + equipment',
   (select count(*) from search_rooms(null, null, 20, null, '{projector}')) = 3);
+-- MOCK 214 has unknown capacity (set above): shows up normally, hidden once you filter by size
+select pg_temp.expect('unknown-capacity room shows in unfiltered search',
+  exists (select 1 from search_rooms() where name = 'MOCK 214'));
+select pg_temp.expect('unknown-capacity room hidden when filtering by capacity',
+  not exists (select 1 from search_rooms(null, null, 5) where name = 'MOCK 214'));
 select pg_temp.expect('audit log has entries',
   (select count(*) from booking_events) >= 5);
 select pg_temp.fails('audit log is read-only',

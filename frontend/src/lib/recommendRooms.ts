@@ -23,7 +23,7 @@ export const WEIGHTS = {
 export type RoomCandidate = {
   id: string
   name: string
-  capacity: number
+  capacity: number | null // null = unknown
   equipment: string[]
   location: LatLng | null
   allowedRoles: Role[]
@@ -58,7 +58,8 @@ export type RankedRoom = {
   reasons: string[]
 }
 
-function capacityScore(groupSize: number, capacity: number): number {
+function capacityScore(groupSize: number, capacity: number | null): number {
+  if (capacity === null) return 0.5 // unknown = "might fit" (same as backend UNKNOWN_CAPACITY_SCORE)
   if (capacity < groupSize) return 0
   return groupSize / capacity
 }
@@ -98,7 +99,8 @@ export function recommendRooms(input: RecommendInput): RankedRoom[] {
   const wanted = input.wantedEquipment ?? []
 
   const eligible = input.candidates.filter(
-    (r) => r.available && r.allowedRoles.includes(input.role) && r.capacity >= input.groupSize,
+    // unknown capacity gets the benefit of the doubt, like the backend's isEligible
+    (r) => r.available && r.allowedRoles.includes(input.role) && (r.capacity === null || r.capacity >= input.groupSize),
   )
   if (eligible.length === 0 || k <= 0) return []
 

@@ -33,6 +33,12 @@ describe("planImport", () => {
     expect(plan.buildings.map((b) => b.name)).toEqual(["Invented Hall", "Invented Lab"]);
   });
 
+  it("keeps rooms with no capacity as unknown (null) when asked", () => {
+    const plan = planImport(text, { keepUnknownCapacity: true });
+    expect(plan.rooms.find((r) => r.name === "102")?.capacity).toBeNull();
+    expect(plan.skipped.no_capacity).toBe(0);
+  });
+
   it("uses a default capacity when asked and can mark rooms on B@B", () => {
     const plan = planImport(text, { defaultCapacity: 10, onBab: true });
     expect(plan.rooms).toHaveLength(3);
