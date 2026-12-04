@@ -92,3 +92,22 @@ export function planImport(csvText: string, opts: PlanOptions = {}): ImportPlan 
   }
   return { buildings: [...buildings].sort().map((name) => ({ name })), rooms, skipped };
 }
+
+export interface BuildingCoords { name: string; lat: number; lng: number }
+
+/** Reads data/private/building_coords.csv (columns: building,lat,lng). Rows without valid numbers are ignored. */
+export function parseCoords(csvText: string): BuildingCoords[] {
+  const out: BuildingCoords[] = [];
+  for (const r of parseCsv(csvText)) {
+    const lat = Number(r.lat);
+    const lng = Number(r.lng);
+    if (!r.building?.trim() || r.lat === "" || r.lng === "" || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+    out.push({ name: r.building.trim(), lat, lng });
+  }
+  return out;
+}
+
+/** A blank template (building,lat,lng) listing every building in the plan, to fill in by hand. */
+export const coordsTemplate = (plan: ImportPlan): string =>
+  ["building,lat,lng", ...plan.buildings.map((b) => `"${b.name.replace(/"/g, '""')}",,`)].join("\n") + "\n";

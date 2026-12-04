@@ -30,6 +30,8 @@ export interface BookingRow {
   ends_at: string;
   status: "approved";
   source: "gcal" | "kass";
+  /** The source system's own id. bookings is unique on (source, source_id, room_id), so re-importing is safe. */
+  source_id: string;
 }
 
 export type SkipReason = "unknown_room" | "invalid_range" | "overlaps_existing" | "overlaps_earlier_in_batch";
@@ -102,6 +104,7 @@ export function normalizeReservations(input: ReservationInput[], opts: Normalize
       ends_at: r.end.toISOString(),
       status: "approved",
       source: opts.source,
+      source_id: r.externalId,
     });
   }
   return { rows, skipped };

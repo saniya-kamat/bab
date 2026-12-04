@@ -18,6 +18,10 @@ export interface RoomFilters {
   equipment: string[]; // room must have ALL of these
   building: string | null;
   bookableOnBabOnly: boolean;
+  /** Availability window as <input type="datetime-local"> strings. Empty string = not set.
+   *  Used for the search_rooms call; filterRooms itself ignores them. */
+  availableFrom: string;
+  availableTo: string;
 }
 
 export const EMPTY_FILTERS: RoomFilters = {
@@ -27,11 +31,22 @@ export const EMPTY_FILTERS: RoomFilters = {
   equipment: [],
   building: null,
   bookableOnBabOnly: false,
+  availableFrom: "",
+  availableTo: "",
 };
+
+/** Error text for the availability window, or null when it is fine (or unused). */
+export function availabilityError(f: Pick<RoomFilters, "availableFrom" | "availableTo">): string | null {
+  const { availableFrom: a, availableTo: b } = f;
+  if (!a && !b) return null;
+  if (!a || !b) return "Enter both a start and an end time, or clear both.";
+  if (new Date(b).getTime() <= new Date(a).getTime()) return "End time must be after start time.";
+  return null;
+}
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").trim();
 
-export function filterRooms(rooms: BrowseRoom[], f: RoomFilters): BrowseRoom[] {
+export function filterRooms<T extends BrowseRoom>(rooms: T[], f: RoomFilters): T[] {
   const terms = norm(f.query).split(/\s+/).filter(Boolean);
   return rooms
     .filter((r) => {
