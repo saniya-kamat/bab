@@ -1,6 +1,8 @@
 {
   "scripts": {
     "test": "vitest run"
+    "test": "vitest run",
+    "db:types": "npx supabase gen types typescript --local --schema public > frontend/src/types/database.types.ts && npx -y prettier@3 --write frontend/src/types/database.types.ts"
   },
   "dependencies": {
     "fast-xml-parser": "^5.12.1",
@@ -8,6 +10,8 @@
   },
   "devDependencies": {
     "eslint-plugin-jsx-a11y": "^6.10.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "vitest": "^5.1.0"
   }
