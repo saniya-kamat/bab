@@ -25,7 +25,7 @@ export default function Browse() {
 
   if (error) return <p>Error: {error}</p>
   return (
-    <main>
+    <>
       <h1>Find a room</h1>
       <ul>
         {rooms.map(r => (
@@ -34,6 +34,6 @@ export default function Browse() {
           </li>
         ))}
       </ul>
-    </main>
+    </>
   )
 }
