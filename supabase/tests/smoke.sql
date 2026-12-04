@@ -83,6 +83,17 @@ update profiles set role = 'admin' where email = 'ada@brown.edu';
 insert into room_approvers (room_id, user_id)
 values (pg_temp.room('MOCK AUD'), '00000000-0000-0000-0000-00000000a002');
 
+-- ---------- signed-out visitor (task 3) ----------
+set role anon;  -- pretend to be someone not logged in
+
+-- each of these should error out with "permission denied"
+select pg_temp.fails('signed-out cannot read rooms',       $$select * from rooms$$);
+select pg_temp.fails('signed-out cannot read buildings',   $$select * from buildings$$);
+select pg_temp.fails('signed-out cannot read busy blocks', $$select * from room_busy_blocks$$);
+select pg_temp.fails('signed-out cannot call search_rooms', $$select * from search_rooms()$$);
+
+reset role;  -- back to admin so the setup below still works
+
 -- Switch to the same role the app uses, so RLS applies from here on.
 set role authenticated;
 
