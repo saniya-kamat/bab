@@ -91,6 +91,7 @@ select pg_temp.fails('signed-out cannot read rooms',       $$select * from rooms
 select pg_temp.fails('signed-out cannot read buildings',   $$select * from buildings$$);
 select pg_temp.fails('signed-out cannot read busy blocks', $$select * from room_busy_blocks$$);
 select pg_temp.fails('signed-out cannot call search_rooms', $$select * from search_rooms()$$);
+select pg_temp.fails('signed-out cannot call approver_queue', $$select * from approver_queue()$$);  -- task 4
 
 reset role;  -- back to admin so the setup below still works
 
@@ -138,7 +139,16 @@ select pg_temp.fails('end before start blocked', $$
   select request_booking(pg_temp.room('MOCK AUD'),
          pg_temp.t0() + interval '5 hours', pg_temp.t0() + interval '4 hours')$$);
 
+-- not-on-B@B room (task 4): FAKE LAB has on_kass_live = false, so booking it should error
+select pg_temp.fails('room not on B@B cannot be booked', $$
+  select request_booking(pg_temp.room('FAKE LAB'),
+         pg_temp.t0(), pg_temp.t0() + interval '1 hour')$$);
+
 -- ---------- student: permissions and visibility ----------
+
+-- students aren't approvers, so the queue should come back empty (no peeking at other requesters)
+select pg_temp.expect('student approver_queue is empty',
+  (select count(*) from approver_queue()) = 0);
 
 select pg_temp.fails('direct insert into bookings denied', $$
   insert into bookings (room_id, requester_id, starts_at, ends_at)
@@ -163,6 +173,10 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
 
 select pg_temp.expect('approver sees queue for their room only',
   (select count(*) from bookings) = 2);
+-- approver_queue: pat approves MOCK AUD only, so both pending rows are MOCK AUD and show who asked
+select pg_temp.expect('approver_queue shows their pending requests with requester email',
+  (select count(*) = 2 and bool_and(room_name = 'MOCK AUD' and requester_email = 'sam@brown.edu')
+   from approver_queue()));
 select pg_temp.expect(
   'approver rejects pending request',
   (select status from decide_booking(
@@ -204,5 +218,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000a003');
 
 select pg_temp.expect('admin sees all bookings',
   (select count(*) from bookings) = 4);
+-- admin's queue = every pending booking in the system
+select pg_temp.expect('admin approver_queue sees all pending',
+  (select count(*) from approver_queue()) = (select count(*) from bookings where status = 'pending'));
 
 reset role;
