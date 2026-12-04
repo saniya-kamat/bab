@@ -155,3 +155,4 @@ vite.config.ts.timestamp-*
 data/private/*
 !data/private/.gitkeep
 .DS_Store
+.env.private
