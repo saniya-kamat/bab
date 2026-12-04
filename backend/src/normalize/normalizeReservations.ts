@@ -4,8 +4,8 @@
 // Overlap rule matches the database: ranges are [start, end), so back-to-back is fine,
 // and only pending/approved rows count (the importer inserts everything as approved).
 
-/** Values of the booking_source enum. "25live" is assumed; check the enum before importing 25Live data. */
-export type BookingSource = "kass" | "gcal" | "25live";
+/** Values of the booking_source enum in the database ("r25" is 25Live). */
+export type BookingSource = "kass" | "gcal" | "r25";
 
 export interface ReservationInput {
   /** Stable id from the source system, used in the skip log. */
