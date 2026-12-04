@@ -51,8 +51,14 @@ describe("normalizeReservations", () => {
 
   it("writes UTC ISO strings, approved status and the requested source", () => {
     const { rows } = normalizeReservations(events, opts);
-    expect(rows[0]).toMatchObject({ status: "approved", source: "gcal", requester_id: "importer-user" });
+    expect(rows[0]).toMatchObject({ status: "approved", source: "gcal", requester_id: "importer-user", source_id: "gcal-001" });
     expect(rows[0].starts_at).toBe(monday.toISOString().replace("05:00", "15:00"));
+  });
+
+  it("gives every kept row a unique source_id matching its external id", () => {
+    const { rows } = normalizeReservations(events, opts);
+    expect(new Set(rows.map((r) => r.source_id)).size).toBe(rows.length);
+    expect(rows.map((r) => r.source_id).sort()).toEqual(["gcal-001", "gcal-002", "gcal-003", "gcal-008", "gcal-010"]);
   });
 
   it("log lines contain ids and reasons only", () => {

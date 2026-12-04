@@ -22,4 +22,5 @@ console.log("\nweight ablations (one signal set to 0):");
 for (const key of Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[]) {
   console.log(line(`  without ${key}`, evaluate(events, recommenderRanker(MOCK_CANDIDATES, { ...WEIGHTS, [key]: 0 }))));
 }
-console.log("\nNote: patterns in the mock data are planted, so these numbers check the pipeline, not real-world accuracy.");
+console.log("\nEvery user's final booking is hidden from all history, so nothing leaks between users. For tuning and a held-out split, run scripts/tune-recommender.ts.");
+console.log("Note: patterns in the mock data are planted, so these numbers check the pipeline, not real-world accuracy.");

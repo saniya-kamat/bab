@@ -63,23 +63,41 @@ export function buildInput(candidates: RoomCandidate[], ctx: RankContext): Recom
   };
 }
 
-export function evaluate(events: HistoryEvent[], rank: Ranker): Metrics {
+/** One leave-last-out test case: predict `target` given the user's previous room. */
+export interface EvalCase extends RankContext {
+  target: string;
+}
+
+/**
+ * Hides EVERY user's final booking (not just the one being predicted), so no final booking
+ * can leak into co-booking counts or personal history for any case.
+ */
+export function leaveLastOutCases(events: HistoryEvent[]): EvalCase[] {
   const byUser = new Map<string, HistoryEvent[]>();
   for (const e of [...events].sort((a, b) => a.startsAt - b.startsAt)) {
     byUser.set(e.userId, [...(byUser.get(e.userId) ?? []), e]);
   }
-  let hit1 = 0, hit3 = 0, hit5 = 0, rr = 0, cases = 0;
+  const finals = new Set<HistoryEvent>();
+  for (const list of byUser.values()) if (list.length >= 2) finals.add(list[list.length - 1]);
+  const history = events.filter((e) => !finals.has(e));
+  const cases: EvalCase[] = [];
   for (const [userId, list] of byUser) {
     if (list.length < 2) continue;
-    const heldOut = list[list.length - 1];
-    const ctx: RankContext = {
+    cases.push({
       userId,
       lastRoomId: list[list.length - 2].roomId,
-      groupSize: heldOut.groupSize,
-      history: events.filter((e) => e !== heldOut),
-    };
-    const idx = rank(ctx).indexOf(heldOut.roomId);
-    cases++;
+      groupSize: list[list.length - 1].groupSize,
+      target: list[list.length - 1].roomId,
+      history,
+    });
+  }
+  return cases.sort((a, b) => a.userId.localeCompare(b.userId));
+}
+
+export function evaluateCases(cases: EvalCase[], rank: Ranker): Metrics {
+  let hit1 = 0, hit3 = 0, hit5 = 0, rr = 0;
+  for (const c of cases) {
+    const idx = rank(c).indexOf(c.target);
     if (idx >= 0) {
       if (idx < 1) hit1++;
       if (idx < 3) hit3++;
@@ -87,8 +105,12 @@ export function evaluate(events: HistoryEvent[], rank: Ranker): Metrics {
       rr += 1 / (idx + 1);
     }
   }
-  return { hit1: hit1 / cases, hit3: hit3 / cases, hit5: hit5 / cases, mrr: rr / cases, cases };
+  const n = cases.length;
+  return { hit1: hit1 / n, hit3: hit3 / n, hit5: hit5 / n, mrr: rr / n, cases: n };
 }
+
+export const evaluate = (events: HistoryEvent[], rank: Ranker): Metrics =>
+  evaluateCases(leaveLastOutCases(events), rank);
 
 type Weights = Record<keyof ScoreParts, number>;
 

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import {
   EMPTY_FILTERS,
+  availabilityError,
   buildingOptions,
   equipmentOptions,
   resultSummary,
@@ -19,6 +20,7 @@ interface Props {
 export function RoomFilters({ rooms, matchCount, value, onChange }: Props) {
   const id = useId();
   const set = (patch: Partial<Filters>) => onChange({ ...value, ...patch });
+  const timeError = availabilityError(value)
   const toggleEquipment = (e: string) =>
     set({ equipment: value.equipment.includes(e) ? value.equipment.filter((x) => x !== e) : [...value.equipment, e] });
 
@@ -50,6 +52,27 @@ export function RoomFilters({ rooms, matchCount, value, onChange }: Props) {
           <option key={b} value={b}>{b}</option>
         ))}
       </select>
+
+      <fieldset aria-describedby={timeError ? `${id}-time-err` : undefined}>
+        <legend>Available during (optional)</legend>
+        <label htmlFor={`${id}-from`}>From</label>
+        <input
+          id={`${id}-from`}
+          type="datetime-local"
+          value={value.availableFrom}
+          aria-invalid={timeError ? true : undefined}
+          onChange={(e) => set({ availableFrom: e.target.value })}
+        />
+        <label htmlFor={`${id}-to`}>To</label>
+        <input
+          id={`${id}-to`}
+          type="datetime-local"
+          value={value.availableTo}
+          aria-invalid={timeError ? true : undefined}
+          onChange={(e) => set({ availableTo: e.target.value })}
+        />
+        {timeError && <p id={`${id}-time-err`}>{timeError}</p>}
+      </fieldset>
 
       <fieldset>
         <legend>Equipment (room must have all)</legend>
