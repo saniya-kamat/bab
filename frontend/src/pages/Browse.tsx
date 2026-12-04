@@ -42,7 +42,7 @@ export default function Browse() {
   const [nearId, setNearId] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const { role } = useRole()
-  const { personalCounts } = useBookingHistory()
+  const { personalCounts, cobookingCounts } = useBookingHistory()
 
   // buildings once (names for display, ids for the building filter, coordinates for distance)
   useEffect(() => {
@@ -135,6 +135,7 @@ export default function Browse() {
           available: true, // search_rooms already applied the time window when one is set
         })),
       personalCounts,
+      cobookingCounts,
       k: 5,
     })
     const byId = new Map(shown.map(r => [r.id, r]))
@@ -142,7 +143,7 @@ export default function Browse() {
       const room = byId.get(x.roomId)!
       return { id: x.roomId, title: `${room.building_name} ${room.name}`, capacity: room.capacity, reasons: x.reasons }
     })
-  }, [role, shown, located, nearId, groupSize, filters.equipment, personalCounts])
+  }, [role, shown, located, nearId, groupSize, filters.equipment, personalCounts, cobookingCounts])
 
   if (error) return <main><h1>Find a room</h1><p role="alert">Error: {error}</p></main>
   return (

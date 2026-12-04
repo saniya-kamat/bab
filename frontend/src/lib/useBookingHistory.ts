@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { useAuth } from '../auth/useAuth'
 
-/** The signed-in user's own bookings: how often they booked each room, and the room they booked most recently. */
+/**
+ * Signals about the signed-in user for the recommender:
+ * - personalCounts: how often they booked each room
+ * - cobookingCounts: for rooms that people who booked the user's most recent room also booked,
+ *   how many distinct people did (from the cobooking_pairs function, which hides pairs under 3 people)
+ */
 export function useBookingHistory() {
   const { user } = useAuth()
   const [personalCounts, setPersonalCounts] = useState<Record<string, number>>({})
   const [lastRoomId, setLastRoomId] = useState<string | null>(null)
+  const [cobookingCounts, setCobookingCounts] = useState<Record<string, number>>({})
 
   useEffect(() => {
     if (!user) return
@@ -28,5 +34,21 @@ export function useBookingHistory() {
     return () => { cancelled = true }
   }, [user])
 
-  return { personalCounts, lastRoomId }
+  useEffect(() => {
+    if (!lastRoomId) {
+      setCobookingCounts({})
+      return
+    }
+    let cancelled = false
+    supabase.rpc('cobooking_pairs', { p_room: lastRoomId } as never).then(({ data }) => {
+      if (cancelled) return
+      const rows = (data as unknown as { other_room_id: string; user_count: number }[]) ?? []
+      const counts: Record<string, number> = {}
+      for (const r of rows) counts[r.other_room_id] = r.user_count
+      setCobookingCounts(counts)
+    })
+    return () => { cancelled = true }
+  }, [lastRoomId])
+
+  return { personalCounts, cobookingCounts, lastRoomId }
 }
