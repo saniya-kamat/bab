@@ -1,0 +1,185 @@
+-- =============================================================================
+-- KASS Live smoke test: conflicts, approvals, RLS, signup rules
+-- =============================================================================
+-- Run on a FRESH LOCAL database only (never the shared project):
+--   npx supabase start
+--   npx supabase db reset            (applies migrations + seed.sql locally)
+--   docker exec -i supabase_db_bab psql -U postgres < supabase/tests/smoke.sql
+-- Output: one "PASS : ..." or "FAIL : ..." line per check. Any FAIL = regression.
+-- Not re-runnable on the same database (it creates fixed test users).
+-- =============================================================================
+
+\set ON_ERROR_STOP off
+
+-- ---------- helpers (temporary, vanish when the session ends) ----------
+
+-- Logs PASS/FAIL for a boolean condition.
+create or replace function pg_temp.expect(label text, ok boolean)
+returns void language plpgsql as $$
+begin
+  raise notice '% : %', case when ok then 'PASS' else 'FAIL' end, label;
+end $$;
+
+-- Logs PASS if the statement raises an error, FAIL if it succeeds.
+create or replace function pg_temp.fails(label text, stmt text)
+returns void language plpgsql as $$
+begin
+  execute stmt;
+  raise notice 'FAIL : % (should have errored)', label;
+exception when others then
+  raise notice 'PASS : % [%]', label, sqlstate;
+end $$;
+
+-- Pretends to be a signed-in user (same effect as a Supabase login).
+create or replace function pg_temp.as_user(u uuid)
+returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', u::text, false);
+end $$;
+
+-- Looks up a seed room by name.
+create or replace function pg_temp.room(n text)
+returns uuid language sql as $$
+  select id from rooms where name = n
+$$;
+
+-- Base time for test bookings: top of the hour, two days from now.
+create or replace function pg_temp.t0()
+returns timestamptz language sql as $$
+  select date_trunc('hour', now()) + interval '2 days'
+$$;
+
+-- ---------- setup: users, roles, approver ----------
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000a001', 'sam@brown.edu'),  -- student
+  ('00000000-0000-0000-0000-00000000a002', 'pat@brown.edu'),  -- approver
+  ('00000000-0000-0000-0000-00000000a003', 'ada@brown.edu');  -- admin
+
+-- Signup rules
+select pg_temp.fails(
+  'non-brown email rejected at signup',
+  $$insert into auth.users (id, email) values (gen_random_uuid(), 'x@gmail.com')$$
+);
+select pg_temp.fails(
+  'lookalike domain rejected',
+  $$insert into auth.users (id, email) values (gen_random_uuid(), 'x@notbrown.edu')$$
+);
+
+update profiles set role = 'admin' where email = 'ada@brown.edu';
+
+insert into room_approvers (room_id, user_id)
+values (pg_temp.room('MOCK AUD'), '00000000-0000-0000-0000-00000000a002');
+
+-- Switch to the same role the app uses, so RLS applies from here on.
+set role authenticated;
+
+-- ---------- student: booking rules ----------
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
+
+select pg_temp.expect(
+  'auto-approve room approves immediately',
+  (select status from request_booking(
+     pg_temp.room('MOCK 101'), pg_temp.t0(), pg_temp.t0() + interval '1 hour')) = 'approved'
+);
+select pg_temp.expect(
+  'approval room goes pending',
+  (select status from request_booking(
+     pg_temp.room('MOCK AUD'), pg_temp.t0(), pg_temp.t0() + interval '1 hour')) = 'pending'
+);
+
+-- Overlap cases (all against the pending MOCK AUD booking above)
+select pg_temp.fails('exact overlap blocked', $$
+  select request_booking(pg_temp.room('MOCK AUD'),
+         pg_temp.t0(), pg_temp.t0() + interval '1 hour')$$);
+select pg_temp.fails('partial overlap blocked', $$
+  select request_booking(pg_temp.room('MOCK AUD'),
+         pg_temp.t0() + interval '30 min', pg_temp.t0() + interval '90 min')$$);
+select pg_temp.fails('containing overlap blocked', $$
+  select request_booking(pg_temp.room('MOCK AUD'),
+         pg_temp.t0() - interval '1 hour', pg_temp.t0() + interval '3 hours')$$);
+
+select pg_temp.expect(
+  'back-to-back allowed',
+  (select status from request_booking(
+     pg_temp.room('MOCK AUD'),
+     pg_temp.t0() + interval '1 hour', pg_temp.t0() + interval '2 hours')) = 'pending'
+);
+
+-- Bad input
+select pg_temp.fails('past booking blocked', $$
+  select request_booking(pg_temp.room('MOCK AUD'),
+         now() - interval '3 hours', now() - interval '2 hours')$$);
+select pg_temp.fails('end before start blocked', $$
+  select request_booking(pg_temp.room('MOCK AUD'),
+         pg_temp.t0() + interval '5 hours', pg_temp.t0() + interval '4 hours')$$);
+
+-- ---------- student: permissions and visibility ----------
+
+select pg_temp.fails('direct insert into bookings denied', $$
+  insert into bookings (room_id, requester_id, starts_at, ends_at)
+  values (pg_temp.room('MOCK AUD'), auth.uid(),
+          now() + interval '9 days', now() + interval '9 days 1 hour')$$);
+select pg_temp.fails(
+  'self-promotion to admin denied',
+  $$update profiles set role = 'admin' where id = auth.uid()$$
+);
+select pg_temp.fails('non-approver cannot decide', $$
+  select decide_booking(id, true) from bookings
+  where room_id = pg_temp.room('MOCK AUD') and requester_id = auth.uid() limit 1$$);
+
+select pg_temp.expect('student sees only own bookings',
+  (select count(*) from bookings) = 3);
+select pg_temp.expect('busy blocks visible (no personal columns)',
+  (select count(*) from room_busy_blocks) >= 3);
+
+-- ---------- approver ----------
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
+
+select pg_temp.expect('approver sees queue for their room only',
+  (select count(*) from bookings) = 2);
+select pg_temp.expect(
+  'approver rejects pending request',
+  (select status from decide_booking(
+     (select id from bookings where status = 'pending' order by starts_at limit 1),
+     false, 'room unavailable')) = 'rejected'
+);
+select pg_temp.fails('cannot decide twice', $$
+  select decide_booking(id, true) from bookings where status = 'rejected' limit 1$$);
+
+-- ---------- student again: freed slot, cancel, search, audit ----------
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
+
+select pg_temp.expect(
+  'rejected slot is free again',
+  (select status from request_booking(
+     pg_temp.room('MOCK AUD'), pg_temp.t0(), pg_temp.t0() + interval '1 hour')) = 'pending'
+);
+select pg_temp.expect(
+  'requester can cancel',
+  (select status from cancel_booking(
+     (select id from bookings where status = 'pending' order by starts_at limit 1))) = 'cancelled'
+);
+select pg_temp.expect('search excludes busy room',
+  not exists (
+    select 1 from search_rooms(pg_temp.t0() + interval '1 hour', pg_temp.t0() + interval '2 hours')
+    where name = 'MOCK AUD'));
+select pg_temp.expect('search filters by capacity + equipment',
+  (select count(*) from search_rooms(null, null, 20, null, '{projector}')) = 3);
+select pg_temp.expect('audit log has entries',
+  (select count(*) from booking_events) >= 5);
+select pg_temp.fails('audit log is read-only',
+  $$delete from booking_events$$
+);
+
+-- ---------- admin ----------
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a003');
+
+select pg_temp.expect('admin sees all bookings',
+  (select count(*) from bookings) = 4);
+
+reset role;
