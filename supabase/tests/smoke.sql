@@ -66,6 +66,18 @@ select pg_temp.fails(
   $$insert into auth.users (id, email) values (gen_random_uuid(), 'x@notbrown.edu')$$
 );
 
+-- booking_system + url rules (task 2)
+-- typo'd booking system should get rejected by the enum
+select pg_temp.fails('unknown booking_system rejected',
+  $$update rooms set booking_system = '25Live' where name = 'MOCK 101'$$);
+-- non-https link should get rejected by the check constraint
+select pg_temp.fails('non-https booking url rejected',
+  $$update rooms set official_booking_url = 'http://example.com' where name = 'MOCK 101'$$);
+-- seed should've set FAKE LAB up as the "not on B@B" form room
+select pg_temp.expect('seed sets booking system for off-platform room',
+  (select booking_system = 'form' and official_booking_url is not null
+   from rooms where name = 'FAKE LAB'));
+
 update profiles set role = 'admin' where email = 'ada@brown.edu';
 
 insert into room_approvers (room_id, user_id)
