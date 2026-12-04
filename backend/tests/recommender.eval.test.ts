@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeMockHistories, MOCK_CANDIDATES } from "../src/mocks/histories.ts";
-import { buildInput, eligibleRooms, evaluate, nearestRanker, popularRanker, randomRanker, recommenderRanker } from "../src/recommender/evaluate.ts";
+import { buildInput, eligibleRooms, evaluate, leaveLastOutCases, nearestRanker, popularRanker, randomRanker, recommenderRanker } from "../src/recommender/evaluate.ts";
 import { recommendNextRooms } from "../src/recommender/recommend.ts";
 
 const events = makeMockHistories();
@@ -52,6 +52,17 @@ describe("evaluation", () => {
     for (const base of [rnd, pop]) {
       expect(rec.hit5).toBeGreaterThan(base.hit5);
       expect(rec.mrr).toBeGreaterThan(base.mrr);
+    }
+  });
+
+  it("hides every user's final booking from every case's history (no leakage)", () => {
+    const cases = leaveLastOutCases(events);
+    expect(cases).toHaveLength(40);
+    const finals = new Map<string, number>();
+    for (const e of events) finals.set(e.userId, Math.max(finals.get(e.userId) ?? 0, e.startsAt));
+    for (const c of cases) {
+      expect(c.history.some((e) => e.startsAt === finals.get(e.userId))).toBe(false);
+      expect(c.history.length).toBe(events.length - 40);
     }
   });
 });
