@@ -1,5 +1,8 @@
 {
-  "scripts": { "test": "vitest run" },
+  "scripts": {
+    "test": "vitest run",
+    "db:types": "npx supabase gen types typescript --local --schema public > frontend/src/types/database.types.ts && npx -y prettier@3 --write frontend/src/types/database.types.ts"
+  },
   "dependencies": {
     "fast-xml-parser": "^5.12.1",
     "zod": "^4.6.7"
