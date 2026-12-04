@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { RoomFilters } from '../components/RoomFilters'
 import { RoomDetail, type RoomDetailData } from '../components/RoomDetail'
+import { RecommendedRooms } from '../components/RecommendedRooms'
+import { useRole } from '../auth/useRole'
+import { useBookingHistory } from '../lib/useBookingHistory'
+import { isRole, recommendRooms, type Role } from '../lib/recommendRooms'
 import {
   EMPTY_FILTERS,
   availabilityError,
@@ -24,7 +28,7 @@ type RoomRow = {
   official_booking_url: string | null
   on_kass_live: boolean // legacy column name for "bookable on B@B"
 }
-type Building = { id: string; name: string }
+type Building = { id: string; name: string; lat: number | null; lng: number | null }
 
 export default function Browse() {
   const [buildings, setBuildings] = useState<Building[]>([])
@@ -35,16 +39,19 @@ export default function Browse() {
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [nearId, setNearId] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const { role } = useRole()
+  const { personalCounts } = useBookingHistory()
 
-  // buildings once (names for display, ids for the building filter)
+  // buildings once (names for display, ids for the building filter, coordinates for distance)
   useEffect(() => {
     supabase
       .from('buildings')
-      .select('id, name')
+      .select('id, name, lat, lng')
       .then(({ data, error }) => {
         if (error) setError(error.message)
-        else setBuildings((data as Building[]) ?? [])
+        else setBuildings((data as unknown as Building[]) ?? [])
       })
   }, [])
 
@@ -100,6 +107,43 @@ export default function Browse() {
 
   useEffect(() => { if (selected) headingRef.current?.focus() }, [selected?.id])
 
+  // recommendations: rank the rooms that survived the filters (only rooms bookable on B@B)
+  const located = useMemo(
+    () => buildings.filter(b => b.lat != null && b.lng != null),
+    [buildings],
+  )
+  const groupSize = filters.minCapacity ?? 1
+  const recommended = useMemo(() => {
+    if (!isRole(role)) return []
+    const locByName = new Map(located.map(b => [b.name, { lat: Number(b.lat), lng: Number(b.lng) }]))
+    const nearBuilding = located.find(b => b.id === nearId)
+    const ranked = recommendRooms({
+      role: role as Role,
+      groupSize,
+      wantedEquipment: filters.equipment,
+      near: nearBuilding ? { lat: Number(nearBuilding.lat), lng: Number(nearBuilding.lng) } : null,
+      nearLabel: nearBuilding?.name,
+      candidates: shown
+        .filter(r => r.on_kass_live)
+        .map(r => ({
+          id: r.id,
+          name: r.name,
+          capacity: r.capacity,
+          equipment: r.equipment,
+          location: locByName.get(r.building_name) ?? null,
+          allowedRoles: r.allowed_roles as Role[],
+          available: true, // search_rooms already applied the time window when one is set
+        })),
+      personalCounts,
+      k: 5,
+    })
+    const byId = new Map(shown.map(r => [r.id, r]))
+    return ranked.map(x => {
+      const room = byId.get(x.roomId)!
+      return { id: x.roomId, title: `${room.building_name} ${room.name}`, capacity: room.capacity, reasons: x.reasons }
+    })
+  }, [role, shown, located, nearId, groupSize, filters.equipment, personalCounts])
+
   if (error) return <main><h1>Find a room</h1><p role="alert">Error: {error}</p></main>
   return (
     <>
@@ -110,6 +154,16 @@ export default function Browse() {
         value={filters}
         onChange={setFilters}
       />
+      {isRole(role) && (
+        <RecommendedRooms
+          items={recommended}
+          groupSize={groupSize}
+          buildingChoices={located.map(b => ({ id: b.id, name: b.name }))}
+          nearId={nearId}
+          onNearChange={setNearId}
+          onSelect={setSelectedId}
+        />
+      )}
       {loading && <p>Loading rooms…</p>}
       <ul>
         {shown.map(r => (
