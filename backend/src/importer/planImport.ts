@@ -10,7 +10,7 @@ export interface PlannedRoom {
   building: string;
   name: string;
   formal_name: string | null;
-  capacity: number;
+  capacity: number | null; // null = unknown (only with keepUnknownCapacity)
   equipment: string[];
   booking_system: "gcal" | "25live" | "form" | "other";
   on_kass_live: boolean;
@@ -25,6 +25,8 @@ export interface ImportPlan {
 export interface PlanOptions {
   /** Used for rooms with no capacity in the source. Omit to skip those rooms. */
   defaultCapacity?: number;
+  /** Import rooms with no capacity as capacity null ("unknown") instead of skipping them. Ignored if defaultCapacity is set. */
+  keepUnknownCapacity?: boolean;
   /** Mark imported rooms as bookable on B@B (column on_kass_live). Default false. */
   onBab?: boolean;
 }
@@ -74,8 +76,10 @@ export function planImport(csvText: string, opts: PlanOptions = {}): ImportPlan 
     const name = (r.room_number || r.display_name || "").trim();
     if (!name) { skipped.no_building++; continue; }
     const cap = Math.round(Number(r.capacity_max || r.capacity_min));
-    const capacity = Number.isFinite(cap) && cap > 0 ? cap : opts.defaultCapacity;
-    if (!capacity) { skipped.no_capacity++; continue; }
+    const known = Number.isFinite(cap) && cap > 0 ? cap : opts.defaultCapacity;
+    // no capacity: keep as unknown (null) if asked, otherwise skip like before
+    if (!known && !opts.keepUnknownCapacity) { skipped.no_capacity++; continue; }
+    const capacity = known ?? null;
     const key = `${building}\u0000${name}`;
     if (seen.has(key)) { skipped.duplicate++; continue; }
     seen.add(key);

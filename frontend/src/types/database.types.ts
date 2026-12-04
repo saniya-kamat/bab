@@ -200,7 +200,7 @@ export type Database = {
           approval_policy: Database["public"]["Enums"]["approval_policy"];
           booking_system: Database["public"]["Enums"]["booking_system"];
           building_id: string;
-          capacity: number;
+          capacity: number | null;
           equipment: string[];
           formal_name: string | null;
           id: string;
@@ -216,7 +216,7 @@ export type Database = {
           approval_policy?: Database["public"]["Enums"]["approval_policy"];
           booking_system?: Database["public"]["Enums"]["booking_system"];
           building_id: string;
-          capacity: number;
+          capacity?: number | null;
           equipment?: string[];
           formal_name?: string | null;
           id?: string;
@@ -231,7 +231,7 @@ export type Database = {
           approval_policy?: Database["public"]["Enums"]["approval_policy"];
           booking_system?: Database["public"]["Enums"]["booking_system"];
           building_id?: string;
-          capacity?: number;
+          capacity?: number | null;
           equipment?: string[];
           formal_name?: string | null;
           id?: string;
@@ -436,7 +436,7 @@ export type Database = {
           approval_policy: Database["public"]["Enums"]["approval_policy"];
           booking_system: Database["public"]["Enums"]["booking_system"];
           building_id: string;
-          capacity: number;
+          capacity: number | null;
           equipment: string[];
           formal_name: string | null;
           id: string;

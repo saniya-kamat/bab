@@ -2,12 +2,14 @@ import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { useRole } from '../auth/useRole'
+import { useIsApprover } from '../auth/useIsApprover'
 
 const TITLES: Record<string, string> = {
   '/': 'Find a room',
   '/map': 'Campus map',
   '/my-bookings': 'My bookings',
   '/admin': 'Admin',
+  '/approvals': 'Approvals',
   '/login': 'Sign in',
 }
 
@@ -17,6 +19,7 @@ const TITLES: Record<string, string> = {
 export default function Layout() {
     const { session, loading, signOut } = useAuth()
     const { role } = useRole()
+    const isApprover = useIsApprover()
     const { pathname } = useLocation()
     const previousPath = useRef<string | null>(null)
   
@@ -53,6 +56,8 @@ export default function Layout() {
                   <NavLink to="/" end>Browse</NavLink>
                   <NavLink to="/map">Map</NavLink>
                   <NavLink to="/my-bookings">My bookings</NavLink>
+                  {/* only people who approve something (or admins) get the Approvals tab */}
+                  {(isApprover || role === 'admin') && <NavLink to="/approvals">Approvals</NavLink>}
                   {role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
                   <button type="button" onClick={signOut}>Sign out</button>
                 </>

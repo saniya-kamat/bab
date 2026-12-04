@@ -18,7 +18,7 @@ export function RoomCard({ room, buildingName, available, saved, onToggleSave }:
       </h3>
       {buildingName && <p>{buildingName}</p>}
       <p>
-        Capacity {room.capacity}
+        {room.capacity === null ? "Capacity unknown" : `Capacity ${room.capacity}`}
         {room.accessible ? " · Accessible" : ""}
       </p>
       <p>Equipment: {room.equipment.length > 0 ? room.equipment.join(", ") : "not listed"}</p>

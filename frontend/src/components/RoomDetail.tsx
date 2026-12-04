@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import type { BrowseRoom } from '../lib/filterRooms'
+import { BookingForm } from './BookingForm'
 
 export interface RoomDetailData extends BrowseRoom {
   approval_policy: string
@@ -23,10 +24,12 @@ const label = (s: string) => s.replace(/_/g, ' ')
 interface Props {
   room: RoomDetailData
   onClose: () => void
+  defaultStart?: string // prefill the booking form from Browse's time filter
+  defaultEnd?: string
 }
 
 /** Detail panel for one room. The heading receives focus when the panel opens (see Browse). */
-export const RoomDetail = forwardRef<HTMLHeadingElement, Props>(function RoomDetail({ room, onClose }, headingRef) {
+export const RoomDetail = forwardRef<HTMLHeadingElement, Props>(function RoomDetail({ room, onClose, defaultStart, defaultEnd }, headingRef) {
   return (
     <section aria-labelledby="room-detail-heading">
       <h2 id="room-detail-heading" tabIndex={-1} ref={headingRef}>
@@ -35,7 +38,7 @@ export const RoomDetail = forwardRef<HTMLHeadingElement, Props>(function RoomDet
       {room.formal_name && <p>{room.formal_name}</p>}
       <dl>
         <dt>Capacity</dt>
-        <dd>{room.capacity}</dd>
+        <dd>{room.capacity ?? 'Unknown'}</dd>
         <dt>Accessible</dt>
         <dd>{room.accessible ? 'Yes' : 'No'}</dd>
         <dt>Equipment</dt>
@@ -47,6 +50,17 @@ export const RoomDetail = forwardRef<HTMLHeadingElement, Props>(function RoomDet
         <dt>Booked through</dt>
         <dd>{SYSTEM_TEXT[room.booking_system] ?? room.booking_system}</dd>
       </dl>
+      {/* on B@B -> book right here. key resets the form when you open a different room */}
+      {room.on_kass_live && (
+        <BookingForm
+          key={room.id}
+          roomId={room.id}
+          roomLabel={`${room.building_name} ${room.name}`}
+          needsApproval={room.approval_policy !== 'auto_approve'}
+          defaultStart={defaultStart}
+          defaultEnd={defaultEnd}
+        />
+      )}
       {!room.on_kass_live && (
         <p>
           <strong>Not yet on B@B.</strong>{' '}

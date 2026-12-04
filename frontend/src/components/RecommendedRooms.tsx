@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-export type RecommendedItem = { id: string; title: string; capacity: number; reasons: string[] }
+export type RecommendedItem = { id: string; title: string; capacity: number | null; reasons: string[] } // null = unknown
 
 interface Props {
   items: RecommendedItem[]
@@ -31,7 +31,7 @@ export function RecommendedRooms({ items, groupSize, buildingChoices, nearId, on
       <ol>
         {items.map((it) => (
           <li key={it.id}>
-            <strong>{it.title}</strong> (capacity {it.capacity}){' '}
+            <strong>{it.title}</strong> ({it.capacity === null ? 'capacity unknown' : `capacity ${it.capacity}`}){' '}
             <button type="button" onClick={() => onSelect(it.id)} aria-label={`View details for ${it.title}`}>
               View details
             </button>

@@ -4,7 +4,7 @@ export interface BrowseRoom {
   id: string;
   name: string;
   formal_name: string | null;
-  capacity: number;
+  capacity: number | null; // null = unknown
   accessible: boolean;
   equipment: string[];
   building_name: string;
@@ -50,7 +50,8 @@ export function filterRooms<T extends BrowseRoom>(rooms: T[], f: RoomFilters): T
   const terms = norm(f.query).split(/\s+/).filter(Boolean);
   return rooms
     .filter((r) => {
-      if (f.minCapacity !== null && r.capacity < f.minCapacity) return false;
+      // unknown capacity can't promise it fits, so it drops out once you set a minimum (same as search_rooms)
+      if (f.minCapacity !== null && (r.capacity === null || r.capacity < f.minCapacity)) return false;
       if (f.accessibleOnly && !r.accessible) return false;
       if (f.bookableOnBabOnly && !r.on_kass_live) return false;
       if (f.building !== null && r.building_name !== f.building) return false;
