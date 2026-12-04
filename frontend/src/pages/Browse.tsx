@@ -125,6 +125,6 @@ export default function Browse() {
         ))}
       </ul>
       {selected && <RoomDetail ref={headingRef} room={selected} onClose={() => setSelectedId(null)} />}
-    </main>
+    </>
   )
 }
