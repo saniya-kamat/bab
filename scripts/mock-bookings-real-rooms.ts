@@ -3,15 +3,29 @@
 // Every row is tagged source_id = 'mock-real-…' so re-running replaces them and --delete removes them.
 // Prints counts only.
 //
-//   npx tsx scripts/mock-bookings-real-rooms.ts            # replace mock bookings (next 7 days)
-//   npx tsx scripts/mock-bookings-real-rooms.ts --delete   # just remove them
+//   npx tsx scripts/mock-bookings-real-rooms.ts                     # replace mock bookings (next 7 days)
+//   npx tsx scripts/mock-bookings-real-rooms.ts --until 2026-12-22  # replace, from tomorrow through that date
+//   npx tsx scripts/mock-bookings-real-rooms.ts --delete            # just remove them
 //
 // Uses .env.private (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY), same as the importer.
 import { existsSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
 const TAG = "mock-real-";
-const DAYS = 7;
+
+// how many days of fake bookings: 7 by default, or up to --until YYYY-MM-DD (inclusive)
+function daysToCover(): number {
+  const i = process.argv.indexOf("--until");
+  if (i < 0) return 7;
+  const [y, m, d] = (process.argv[i + 1] ?? "").split("-").map(Number);
+  const until = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((until.getTime() - today.getTime()) / 86400000);
+  if (!Number.isFinite(days) || days < 1) { console.error("--until must be a future date like 2026-12-22"); process.exit(1); }
+  return days;
+}
+const DAYS = daysToCover();
 const SHARE_OF_ROOMS = 0.4; // ~40% of real rooms get some bookings
 const TITLES = ["Class", "Section", "Meeting", "Event", "Office hours", "Review session"]; // generic on purpose
 const TZ_OFFSET = "-05:00"; // Providence in winter (EST). fine for a demo
@@ -54,7 +68,8 @@ async function main() {
   for (const room of rooms) {
     if (rand() > SHARE_OF_ROOMS) continue;
     const taken = new Set<string>(); // "day:hour" slots already used in this room, so nothing overlaps
-    const n = 1 + Math.floor(rand() * 3); // 1..3 bookings
+    // ~1-3 bookings per week, scaled to the window so longer ranges don't look emptier
+    const n = 1 + Math.floor(rand() * Math.max(3, Math.round((3 * DAYS) / 7)));
     for (let k = 0; k < n; k++) {
       const day = 1 + Math.floor(rand() * DAYS); // start tomorrow, so nothing is in the past
       const hour = 8 + Math.floor(rand() * 11); // 8am..6pm start
