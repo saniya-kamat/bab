@@ -8,7 +8,7 @@ export interface BrowseRoom {
   accessible: boolean;
   equipment: string[];
   building_name: string;
-  on_kass_live: boolean; // legacy column name for "bookable on B@B"
+  on_kass_live: boolean;
 }
 
 export interface RoomFilters {

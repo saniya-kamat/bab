@@ -31,8 +31,7 @@ interface Props {
 /** Detail panel for one room. The heading receives focus when the panel opens (see Browse). */
 export const RoomDetail = forwardRef<HTMLHeadingElement, Props>(function RoomDetail({ room, onClose, defaultStart, defaultEnd }, headingRef) {
   return (
-    <section aria-labelledby="room-detail-heading">
-      <h2 id="room-detail-heading" tabIndex={-1} ref={headingRef}>
+      <section className="panel" aria-labelledby="room-detail-heading">      <h2 id="room-detail-heading" tabIndex={-1} ref={headingRef}>
         {room.building_name} {room.name}
       </h2>
       {room.formal_name && <p>{room.formal_name}</p>}

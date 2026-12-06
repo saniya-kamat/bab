@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import { RoomFilters } from '../components/RoomFilters'
 import { RoomDetail, type RoomDetailData } from '../components/RoomDetail'
 import { RecommendedRooms } from '../components/RecommendedRooms'
+import { WeekAvailability } from '../components/WeekAvailability'
 import { useRole } from '../auth/useRole'
 import { useBookingHistory } from '../lib/useBookingHistory'
 import { isRole, recommendRooms, type Role } from '../lib/recommendRooms'
@@ -13,33 +14,34 @@ import {
   type RoomFilters as Filters,
 } from '../lib/filterRooms'
 
-// one row from search_rooms (it returns whole rooms rows)
+// one row from search_rooms
 type RoomRow = {
   id: string
   building_id: string
   name: string
   formal_name: string | null
-  capacity: number | null // null = capacity unknown (some real rooms don't list one)
+  capacity: number | null // null = capacity unknown (some rooms don't list one)
   accessible: boolean
   equipment: string[] | null
   approval_policy: string
   allowed_roles: string[]
   booking_system: string
   official_booking_url: string | null
-  on_kass_live: boolean // legacy column name for "bookable on B@B"
+  on_kass_live: boolean
 }
 type Building = { id: string; name: string; lat: number | null; lng: number | null }
 
 export default function Browse() {
   const [buildings, setBuildings] = useState<Building[]>([])
   const [rooms, setRooms] = useState<RoomDetailData[]>([])
-  // the full unfiltered list: feeds the option lists and the total, so they don't shrink as filters apply
+  // the full unfiltered list, make sure this doesn't shrink even as we apply filters
   const [catalog, setCatalog] = useState<RoomDetailData[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [nearId, setNearId] = useState('')
+  const [view, setView] = useState<'list' | 'calendar'>('list')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const { role } = useRole()
   const { personalCounts, cobookingCounts } = useBookingHistory()
@@ -101,13 +103,12 @@ export default function Browse() {
   }, [buildings, idByName, nameById, timeError, filters.minCapacity, filters.building, filters.accessibleOnly,
       filters.equipment, filters.availableFrom, filters.availableTo])
 
-  // text search and the B@B-only toggle run in the browser on top of the server results
   const shown = useMemo(() => filterRooms(rooms, filters), [rooms, filters])
   const selected = shown.find(r => r.id === selectedId) ?? null
 
   useEffect(() => { if (selected) headingRef.current?.focus() }, [selected?.id])
 
-  // recommendations: rank the rooms that survived the filters (only rooms bookable on B@B)
+  // recommendations section - rank the rooms post filtering (only rooms bookable on B@B)
   const located = useMemo(
     () => buildings.filter(b => b.lat != null && b.lng != null),
     [buildings],
@@ -145,7 +146,7 @@ export default function Browse() {
     })
   }, [role, shown, located, nearId, groupSize, filters.equipment, personalCounts, cobookingCounts])
 
-  if (error) return <main><h1>Find a room</h1><p role="alert">Error: {error}</p></main>
+  if (error) return <><h1>Find a room</h1><p role="alert">Error: {error}</p></>
   return (
     <>
       <h1>Find a room</h1>
@@ -165,20 +166,53 @@ export default function Browse() {
           onSelect={setSelectedId}
         />
       )}
-      {loading && <p>Loading rooms…</p>}
-      <ul>
-        {shown.map(r => (
-          <li key={r.id}>
-            {r.building_name} {r.name}: {r.capacity === null ? 'capacity unknown' : `capacity ${r.capacity}`}
-            {r.accessible ? ', accessible' : ''}
-            {r.equipment.length ? `, ${r.equipment.map(e => e.replace(/_/g, ' ')).join(', ')}` : ''}
-            {r.on_kass_live ? '' : ' (Not yet on B@B)'}{' '}
-            <button type="button" onClick={() => setSelectedId(r.id)} aria-label={`View details for ${r.building_name} ${r.name}`}>
-              View details
-            </button>
-          </li>
-        ))}
-      </ul>
+
+      <section className="panel" aria-labelledby="rooms-heading">
+        <div className="panel-head">
+          <h2 id="rooms-heading">Rooms</h2>
+          <div className="toggle" role="group" aria-label="Results view">
+            <button type="button" className="small" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+            <button type="button" className="small" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}>Week calendar</button>
+          </div>
+        </div>
+        {loading && <p role="status" className="muted">Loading rooms…</p>}
+        {view === 'list' ? (
+          shown.length === 0 ? (
+            <p>No rooms match your filters.</p>
+          ) : (
+            <div className="room-list" role="region" aria-label="Room results, scrollable" tabIndex={0}>
+              <ul className="rows">
+                {shown.map(r => (
+                  <li key={r.id} className="room-row">
+                    <div className="room-main">
+                      <strong>{r.building_name} {r.name}</strong>
+                      {!r.on_kass_live && <span className="tag">Not yet on B@B</span>}
+                      <span className="meta">
+                        {[
+                          r.capacity === null ? 'Capacity unknown' : `Capacity ${r.capacity}`,
+                          r.accessible ? 'Accessible' : null,
+                          r.equipment.length ? r.equipment.map(e => e.replace(/_/g, ' ')).join(', ') : null,
+                        ].filter(Boolean).join(' · ')}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="small secondary"
+                      onClick={() => setSelectedId(r.id)}
+                      aria-label={`View details for ${r.building_name} ${r.name}`}
+                    >
+                      View details
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        ) : (
+          <WeekAvailability rooms={shown} onSelectRoom={setSelectedId} />
+        )}
+      </section>
+
       {selected && (
         <RoomDetail
           ref={headingRef}
