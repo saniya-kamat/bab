@@ -9,7 +9,9 @@ export function summarizeBuildings(
 ): BuildingSummary[] {
   const available = new Map<string, number>();
   const saved = new Map<string, number>();
+  const total = new Map<string, number>();
   for (const room of rooms) {
+    total.set(room.building_id, (total.get(room.building_id) ?? 0) + 1);
     if (availableIds.has(room.id)) {
       available.set(room.building_id, (available.get(room.building_id) ?? 0) + 1);
     }
@@ -22,6 +24,7 @@ export function summarizeBuildings(
     .map((building) => ({
       building,
       availableCount: available.get(building.id) ?? 0,
+      totalCount: total.get(building.id) ?? 0,
       savedCount: saved.get(building.id) ?? 0,
       coords:
         building.lat !== null && building.lng !== null

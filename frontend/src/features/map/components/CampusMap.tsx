@@ -4,6 +4,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { BuildingMarker, markerId } from "./BuildingMarker";
 import type { BuildingSummary } from "../types";
+import { MapLegend } from "./MapLegend";
 
 const DEFAULT_CENTER: [number, number] = [-71.4025, 41.8268]; // College Hill, Providence
 const EMPTY_SET: ReadonlySet<string> = new Set();
@@ -77,7 +78,7 @@ export function CampusMap({
         existing.setLngLat([lng, lat]);
       } else {
         const el = document.createElement("div");
-        const marker = new mapboxgl.Marker({ element: el, anchor: "bottom" }).setLngLat([lng, lat]).addTo(map);
+        const marker = new mapboxgl.Marker({ element: el, anchor: "center" }).setLngLat([lng, lat]).addTo(map);
         markersRef.current.set(s.building.id, marker);
       }
     }
@@ -99,6 +100,13 @@ export function CampusMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placedKey, token]);
 
+  // raise the selected pin above its neighbours
+  useEffect(() => {
+    markersRef.current.forEach((marker, id) => {
+      marker.getElement().style.zIndex = id === selectedId ? "10" : "";
+    });
+  }, [selectedId, placedKey]);
+  
   const clearAndRefocus = () => {
     const id = selectedId;
     onClear();
