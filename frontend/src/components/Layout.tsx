@@ -11,6 +11,7 @@ const TITLES: Record<string, string> = {
   '/admin': 'Admin',
   '/approvals': 'Approvals',
   '/login': 'Sign in',
+  '/privacy': 'Privacy',
 }
 
 /**
@@ -68,6 +69,10 @@ export default function Layout() {
           <main id="main-content" tabIndex={-1}>
             <Outlet />
           </main>
+          {/* small footer so the privacy page is linked from every page (Google checks for this) */}
+          <footer className="site-footer muted">
+            <Link to="/privacy">Privacy</Link>
+          </footer>
         </>
       )
     }
