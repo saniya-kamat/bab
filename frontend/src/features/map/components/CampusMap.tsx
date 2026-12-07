@@ -4,7 +4,6 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { BuildingMarker, markerId } from "./BuildingMarker";
 import type { BuildingSummary } from "../types";
-import { MapLegend } from "./MapLegend";
 
 const DEFAULT_CENTER: [number, number] = [-71.4025, 41.8268]; // College Hill, Providence
 const EMPTY_SET: ReadonlySet<string> = new Set();
