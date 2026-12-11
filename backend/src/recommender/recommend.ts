@@ -1,7 +1,7 @@
 // recommender core: pure function, no db / network, so it's easy to unit test
 // score = 0.20·capacity + 0.20·equipment + 0.25·proximity + 0.25·cobooking + 0.10·personal
 
-import { WEIGHTS, PROXIMITY_SCALE_M, DEFAULT_TOP_K } from "./config.ts";
+import { WEIGHTS, PROXIMITY_SCALE_M, DEFAULT_TOP_K, UNKNOWN_CAPACITY_SCORE } from "./config.ts";
 
 // same roles as the user_role enum in the db
 export type Role = "student" | "org_leader" | "faculty_staff" | "admin";
@@ -12,7 +12,7 @@ export type LatLng = { lat: number; lng: number };
 export type RoomCandidate = {
   id: string;
   name: string;
-  capacity: number;
+  capacity: number | null; // null = unknown (some real rooms don't list one)
   equipment: string[];
   location: LatLng | null; // null if we don't know where the building is
   allowedRoles: Role[];
@@ -46,7 +46,8 @@ export type Recommendation = { roomId: string; name: string; score: number; part
 // ---------- the individual signals (each returns 0..1) ----------
 
 // 1 = perfect fit, shrinks as the room gets oversized (30 people in a 400-seat aud ≈ 0.075)
-export function capacityScore(groupSize: number, capacity: number): number {
+export function capacityScore(groupSize: number, capacity: number | null): number {
+  if (capacity === null) return UNKNOWN_CAPACITY_SCORE; // unknown = "might fit"
   if (capacity < groupSize) return 0; // too small (we filter these out anyway)
   return groupSize / capacity;
 }
@@ -86,16 +87,19 @@ function normalizeCounts(ids: string[], counts: Record<string, number> = {}): Ma
   return new Map(ids.map((id) => [id, max > 0 ? (counts[id] ?? 0) / max : 0]));
 }
 
+// hard filters: must be free, must allow your role, must fit everyone (unknown capacity gets the benefit of the doubt)
+export function isEligible(r: RoomCandidate, role: Role, groupSize: number): boolean {
+  return r.available && r.allowedRoles.includes(role) && (r.capacity === null || r.capacity >= groupSize);
+}
+
 // ---------- main entry ----------
 
 export function recommendNextRooms(input: RecommendInput): Recommendation[] {
   const k = input.k ?? DEFAULT_TOP_K;
   const wanted = input.wantedEquipment ?? [];
 
-  // hard filters first: must be free, must allow your role, must fit everyone
-  const eligible = input.candidates.filter(
-    (r) => r.available && r.allowedRoles.includes(input.role) && r.capacity >= input.groupSize,
-  );
+  // hard filters first (see isEligible)
+  const eligible = input.candidates.filter((r) => isEligible(r, input.role, input.groupSize));
   if (eligible.length === 0 || k <= 0) return [];
 
   const ids = eligible.map((r) => r.id);

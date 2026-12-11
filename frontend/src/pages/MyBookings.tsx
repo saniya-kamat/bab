@@ -8,12 +8,17 @@ import { EmptyState, ErrorMessage, LoadingMessage } from "../components/States";
 
 type Loaded = { upcoming: MyBooking[]; earlier: MyBooking[] };
 
+/**
+ * show the current/past bookings for the current user
+ * users can cancel active requests
+ */
 export default function MyBookings() {
   const { user } = useAuth();
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  // increment this to force a reload of bookings after a cancellation or retry
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -21,8 +26,10 @@ export default function MyBookings() {
     let cancelled = false;
     getMyBookings(user.id)
       .then((rows) => {
+        // skip state updates if component unmounted or newer fetch was started
         if (cancelled) return;
         const now = Date.now();
+        // make sure only active bookings (not ended) count as upcoming
         const isUpcoming = (b: MyBooking) =>
           (b.status === "pending" || b.status === "approved") &&
           new Date(b.endsAt).getTime() > now;
@@ -42,6 +49,10 @@ export default function MyBookings() {
     };
   }, [user, reloadKey]);
 
+  /**
+   * ask the user to confirm any room booking cancellations and refreshes 
+   * the bookings list if they do cancel
+   */
   async function handleCancel(booking: MyBooking) {
     const when = formatWhen(booking.startsAt, booking.endsAt);
     const ok = window.confirm(

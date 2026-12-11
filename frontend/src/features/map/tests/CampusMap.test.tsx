@@ -45,14 +45,14 @@ describe("BuildingMarker", () => {
     );
 
     const marker = screen.getByRole("button", {
-      name: "Mock Hall, 2 free, 1 saved",
+      name: "Mock Hall: 2 free. Many rooms free. 1 saved.",
     });
-
+    
     expect(marker).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("2 free")).toBeInTheDocument();
-    expect(screen.getByText("1 saved")).toBeInTheDocument();
-  });
-
+    expect(screen.getByText("2")).toBeInTheDocument(); // the count shown on the pin
+    expect(screen.getByText(/1 saved/)).toBeInTheDocument(); // the hover label
+  }); 
+  
   it("selects a building when its marker is clicked", async () => {
     const onSelect = vi.fn();
 
@@ -67,12 +67,13 @@ describe("BuildingMarker", () => {
 
     await userEvent.click(
       screen.getByRole("button", {
-        name: "Mock Hall, 2 free, 1 saved",
+        name: "Mock Hall: 2 free. Many rooms free. 1 saved.",
       }),
     );
 
     expect(onSelect).toHaveBeenCalledWith("b1");
   });
+  
 
   it("identifies suggested buildings with text, not just color", () => {
     render(
@@ -85,13 +86,10 @@ describe("BuildingMarker", () => {
     );
 
     expect(
-      screen.getByRole("button", {
-        name: /Fake Science Center.*suggested/,
-      }),
+      screen.getByRole("button", { name: /Fake Science Center.*suggested/i }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    expect(screen.getByText("Suggested")).toBeInTheDocument();
-  });
+    expect(screen.getByText(/Suggested/)).toBeInTheDocument();  });
 
   it("generates a stable marker ID for keyboard focus", () => {
     expect(markerId("b1")).toBe("bab-marker-b1");

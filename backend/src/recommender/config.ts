@@ -12,5 +12,8 @@ export const WEIGHTS = {
 // distance (meters) where proximity score drops to ~37% (e^-1). 300m ≈ a few minutes' walk
 export const PROXIMITY_SCALE_M = 300;
 
+// capacity score for rooms with unknown capacity: "might fit", so a middling 0.5 instead of 0 or 1
+export const UNKNOWN_CAPACITY_SCORE = 0.5;
+
 // how many rooms we hand back by default
 export const DEFAULT_TOP_K = 3;

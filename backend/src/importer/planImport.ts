@@ -10,7 +10,7 @@ export interface PlannedRoom {
   building: string;
   name: string;
   formal_name: string | null;
-  capacity: number;
+  capacity: number | null; // null = unknown (only with keepUnknownCapacity)
   equipment: string[];
   booking_system: "gcal" | "25live" | "form" | "other";
   on_kass_live: boolean;
@@ -25,6 +25,8 @@ export interface ImportPlan {
 export interface PlanOptions {
   /** Used for rooms with no capacity in the source. Omit to skip those rooms. */
   defaultCapacity?: number;
+  /** Import rooms with no capacity as capacity null ("unknown") instead of skipping them. Ignored if defaultCapacity is set. */
+  keepUnknownCapacity?: boolean;
   /** Mark imported rooms as bookable on B@B (column on_kass_live). Default false. */
   onBab?: boolean;
 }
@@ -74,8 +76,10 @@ export function planImport(csvText: string, opts: PlanOptions = {}): ImportPlan 
     const name = (r.room_number || r.display_name || "").trim();
     if (!name) { skipped.no_building++; continue; }
     const cap = Math.round(Number(r.capacity_max || r.capacity_min));
-    const capacity = Number.isFinite(cap) && cap > 0 ? cap : opts.defaultCapacity;
-    if (!capacity) { skipped.no_capacity++; continue; }
+    const known = Number.isFinite(cap) && cap > 0 ? cap : opts.defaultCapacity;
+    // no capacity: keep as unknown (null) if asked, otherwise skip like before
+    if (!known && !opts.keepUnknownCapacity) { skipped.no_capacity++; continue; }
+    const capacity = known ?? null;
     const key = `${building}\u0000${name}`;
     if (seen.has(key)) { skipped.duplicate++; continue; }
     seen.add(key);
@@ -92,3 +96,22 @@ export function planImport(csvText: string, opts: PlanOptions = {}): ImportPlan 
   }
   return { buildings: [...buildings].sort().map((name) => ({ name })), rooms, skipped };
 }
+
+export interface BuildingCoords { name: string; lat: number; lng: number }
+
+/** Reads data/private/building_coords.csv (columns: building,lat,lng). Rows without valid numbers are ignored. */
+export function parseCoords(csvText: string): BuildingCoords[] {
+  const out: BuildingCoords[] = [];
+  for (const r of parseCsv(csvText)) {
+    const lat = Number(r.lat);
+    const lng = Number(r.lng);
+    if (!r.building?.trim() || r.lat === "" || r.lng === "" || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+    out.push({ name: r.building.trim(), lat, lng });
+  }
+  return out;
+}
+
+/** A blank template (building,lat,lng) listing every building in the plan, to fill in by hand. */
+export const coordsTemplate = (plan: ImportPlan): string =>
+  ["building,lat,lng", ...plan.buildings.map((b) => `"${b.name.replace(/"/g, '""')}",,`)].join("\n") + "\n";

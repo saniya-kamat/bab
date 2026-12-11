@@ -4,11 +4,11 @@ export interface BrowseRoom {
   id: string;
   name: string;
   formal_name: string | null;
-  capacity: number;
+  capacity: number | null; // null = unknown
   accessible: boolean;
   equipment: string[];
   building_name: string;
-  on_kass_live: boolean; // legacy column name for "bookable on B@B"
+  on_kass_live: boolean;
 }
 
 export interface RoomFilters {
@@ -18,6 +18,10 @@ export interface RoomFilters {
   equipment: string[]; // room must have ALL of these
   building: string | null;
   bookableOnBabOnly: boolean;
+  /** Availability window as <input type="datetime-local"> strings. Empty string = not set.
+   *  Used for the search_rooms call; filterRooms itself ignores them. */
+  availableFrom: string;
+  availableTo: string;
 }
 
 export const EMPTY_FILTERS: RoomFilters = {
@@ -27,15 +31,27 @@ export const EMPTY_FILTERS: RoomFilters = {
   equipment: [],
   building: null,
   bookableOnBabOnly: false,
+  availableFrom: "",
+  availableTo: "",
 };
+
+/** Error text for the availability window, or null when it is fine (or unused). */
+export function availabilityError(f: Pick<RoomFilters, "availableFrom" | "availableTo">): string | null {
+  const { availableFrom: a, availableTo: b } = f;
+  if (!a && !b) return null;
+  if (!a || !b) return "Enter both a start and an end time, or clear both.";
+  if (new Date(b).getTime() <= new Date(a).getTime()) return "End time must be after start time.";
+  return null;
+}
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").trim();
 
-export function filterRooms(rooms: BrowseRoom[], f: RoomFilters): BrowseRoom[] {
+export function filterRooms<T extends BrowseRoom>(rooms: T[], f: RoomFilters): T[] {
   const terms = norm(f.query).split(/\s+/).filter(Boolean);
   return rooms
     .filter((r) => {
-      if (f.minCapacity !== null && r.capacity < f.minCapacity) return false;
+      // unknown capacity can't promise it fits, so it drops out once you set a minimum (same as search_rooms)
+      if (f.minCapacity !== null && (r.capacity === null || r.capacity < f.minCapacity)) return false;
       if (f.accessibleOnly && !r.accessible) return false;
       if (f.bookableOnBabOnly && !r.on_kass_live) return false;
       if (f.building !== null && r.building_name !== f.building) return false;

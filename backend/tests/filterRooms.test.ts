@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_BUILDINGS, MOCK_ROOMS } from "../src/mocks/rooms.fixtures.ts";
-import { EMPTY_FILTERS, buildingOptions, equipmentOptions, filterRooms, resultSummary, type BrowseRoom } from "../../frontend/src/lib/filterRooms.ts";
+import { availabilityError, EMPTY_FILTERS, buildingOptions, equipmentOptions, filterRooms, resultSummary, type BrowseRoom } from "../../frontend/src/lib/filterRooms.ts";
 
 const nameOf = new Map(MOCK_BUILDINGS.map((b) => [b.id, b.name]));
 const rooms: BrowseRoom[] = MOCK_ROOMS.map((r) => ({
@@ -51,5 +51,19 @@ describe("filterRooms", () => {
     expect(resultSummary(0, 25)).toBe("No rooms match. Try removing a filter.");
     expect(resultSummary(1, 25)).toBe("1 room matches (of 25).");
     expect(resultSummary(25, 25)).toBe("25 rooms match.");
+  });
+});
+
+describe("availabilityError", () => {
+  it("is null when unused or valid", () => {
+    expect(availabilityError(EMPTY_FILTERS)).toBeNull();
+    expect(availabilityError({ availableFrom: "2027-01-05T10:00", availableTo: "2027-01-05T11:00" })).toBeNull();
+  });
+  it("asks for both times when only one is set", () => {
+    expect(availabilityError({ availableFrom: "2027-01-05T10:00", availableTo: "" })).toMatch(/both/);
+  });
+  it("rejects an end that is not after the start", () => {
+    expect(availabilityError({ availableFrom: "2027-01-05T10:00", availableTo: "2027-01-05T10:00" })).toBe("End time must be after start time.");
+    expect(availabilityError({ availableFrom: "2027-01-05T11:00", availableTo: "2027-01-05T10:00" })).toBe("End time must be after start time.");
   });
 });

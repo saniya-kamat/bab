@@ -16,7 +16,7 @@ export interface Room {
   building_id: string;
   name: string;
   formal_name: string | null;
-  capacity: number;
+  capacity: number | null; // null = unknown
   accessible: boolean;
   equipment: string[];
   approval_policy: "auto_approve" | "single_approver";
@@ -34,6 +34,8 @@ export interface BuildingSummary {
   building: Building;
   /** Rooms in this building that are free in the chosen time window. */
   availableCount: number;
+  /** All rooms in this building (free or busy). Used for the pin color. */
+  totalCount: number;
   /** Rooms in this building the signed-in user has saved (free or busy). */
   savedCount: number;
   /** null when the building has no coordinates (it is listed but not drawn on the map). */

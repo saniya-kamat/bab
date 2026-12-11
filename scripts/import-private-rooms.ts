@@ -3,13 +3,15 @@
 //
 //   npx tsx scripts/import-private-rooms.ts                      # dry run (default): prints the plan counts
 //   npx tsx scripts/import-private-rooms.ts --apply              # writes to the database
-//   options: --file data/private/brown_rooms_active.csv  --default-capacity 10  --on-bab
+//   npx tsx scripts/import-private-rooms.ts --write-coords-template   # writes data/private/building_coords_template.csv
+//   options: --file data/private/brown_rooms_active.csv  --default-capacity 10  --keep-unknown-capacity  --on-bab
+//   Building coordinates: fill in data/private/building_coords.csv (building,lat,lng). --apply sets them.
 //
 // Needs a gitignored file .env.private at the repo root:
 //   SUPABASE_URL=http://127.0.0.1:54321            (local) or your project URL
 //   SUPABASE_SERVICE_ROLE_KEY=...                  (service role key, never the anon key)
-import { existsSync, readFileSync } from "node:fs";
-import { planImport } from "../backend/src/importer/planImport.ts";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { coordsTemplate, parseCoords, planImport } from "../backend/src/importer/planImport.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
@@ -25,9 +27,21 @@ if (!file.startsWith("data/private/") && !file.includes("/data/private/")) {
 }
 if (!existsSync(file)) { console.error(`missing ${file}`); process.exit(1); }
 
-const plan = planImport(readFileSync(file, "utf8"), { defaultCapacity, onBab: flag("--on-bab") });
+const plan = planImport(readFileSync(file, "utf8"), {
+  defaultCapacity,
+  keepUnknownCapacity: flag("--keep-unknown-capacity"), // rooms with no capacity come in as "unknown"
+  onBab: flag("--on-bab"),
+});
 console.log(`plan: ${plan.buildings.length} buildings, ${plan.rooms.length} rooms`);
 console.log(`skipped: ${JSON.stringify(plan.skipped)}`);
+
+if (flag("--write-coords-template")) {
+  writeFileSync("data/private/building_coords_template.csv", coordsTemplate(plan));
+  console.log("wrote data/private/building_coords_template.csv (fill in lat and lng, then save it as building_coords.csv)");
+}
+const COORDS_FILE = "data/private/building_coords.csv";
+const coords = existsSync(COORDS_FILE) ? parseCoords(readFileSync(COORDS_FILE, "utf8")) : [];
+console.log(`building coordinates: ${coords.length} of ${plan.buildings.length} buildings have lat/lng in building_coords.csv`);
 
 
 function loadEnv(path: string): Record<string, string> {
@@ -45,6 +59,8 @@ async function main() {
   const { createClient } = await import("@supabase/supabase-js"); // only needed with --apply
   const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
+  const countRooms = async () => (await db.from("rooms").select("*", { count: "exact", head: true })).count ?? 0;
+  const roomsBefore = await countRooms();
   const { error: bErr } = await db.from("buildings").upsert(plan.buildings, { onConflict: "name", ignoreDuplicates: true });
   if (bErr) { console.error(`buildings failed: ${bErr.message}`); process.exit(1); }
 
@@ -67,7 +83,16 @@ async function main() {
     if (error) { console.error(`rooms failed at batch ${i / 200}: ${error.message}`); process.exit(1); }
     written += Math.min(200, rows.length - i);
   }
-  console.log(`applied: ${plan.buildings.length} buildings, ${written} rooms (existing rows left untouched)`);
+  let coordsSet = 0;
+  for (const c of coords) {
+    if (!idByName.has(c.name)) continue; // only buildings that exist; names must match exactly
+    const { error } = await db.from("buildings").update({ lat: c.lat, lng: c.lng }).eq("name", c.name);
+    if (error) { console.error(`coordinates failed: ${error.message}`); process.exit(1); }
+    coordsSet++;
+  }
+  const roomsAfter = await countRooms();
+  console.log(`applied: ${plan.buildings.length} buildings, ${roomsAfter - roomsBefore} new rooms of ${written} planned (the rest already existed and were left untouched)`);
+  console.log(`coordinates set on ${coordsSet} buildings`);
 }
 
 main().catch((e) => { console.error(e instanceof Error ? e.message : "import failed"); process.exit(1); });

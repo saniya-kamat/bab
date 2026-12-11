@@ -73,7 +73,7 @@ export function makeMockHistories(opts: MockHistoryOptions = {}): HistoryEvent[]
     const minChainCap = Math.min(...chain.map((n) => MOCK_ROOMS[n - 1].capacity));
     const groupSize = Math.min(minChainCap, 2 + Math.floor(rand() * 7)); // 2..8, always fits the user's chain
     // noise rooms must allow the role and fit the group, like a real booking would
-    const noisePool = MOCK_CANDIDATES.filter((c) => c.allowedRoles.includes(MOCK_USER_ROLE) && c.capacity >= groupSize);
+    const noisePool = MOCK_CANDIDATES.filter((c) => c.allowedRoles.includes(MOCK_USER_ROLE) && (c.capacity ?? 0) >= groupSize); // unknown capacity never counts as fitting here
     const count = 5 + Math.floor(rand() * 11); // 5..15
     let pos = Math.floor(rand() * chain.length);
     let t = start + Math.floor(rand() * 20) * day;

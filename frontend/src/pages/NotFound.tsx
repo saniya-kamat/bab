@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom'
 
+/**
+ * fallback page when we can't find a requested page
+ */
 export default function NotFound() {
   return (
     <>

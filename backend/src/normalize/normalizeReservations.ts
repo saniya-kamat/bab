@@ -4,6 +4,9 @@
 // Overlap rule matches the database: ranges are [start, end), so back-to-back is fine,
 // and only pending/approved rows count (the importer inserts everything as approved).
 
+/** Values of the booking_source enum in the database ("r25" is 25Live). */
+export type BookingSource = "kass" | "gcal" | "r25";
+
 export interface ReservationInput {
   /** Stable id from the source system, used in the skip log. */
   externalId: string;
@@ -29,7 +32,9 @@ export interface BookingRow {
   starts_at: string; // ISO 8601, UTC
   ends_at: string;
   status: "approved";
-  source: "gcal" | "kass";
+  source: BookingSource;
+  /** The source system's own id. bookings is unique on (source, source_id, room_id), so re-importing is safe. */
+  source_id: string;
 }
 
 export type SkipReason = "unknown_room" | "invalid_range" | "overlaps_existing" | "overlaps_earlier_in_batch";
@@ -43,7 +48,7 @@ export interface SkippedReservation {
 
 export interface NormalizeOptions {
   requesterId: string;
-  source: "gcal" | "kass";
+  source: BookingSource;
   existing?: ExistingBooking[];
 }
 
@@ -102,6 +107,7 @@ export function normalizeReservations(input: ReservationInput[], opts: Normalize
       ends_at: r.end.toISOString(),
       status: "approved",
       source: opts.source,
+      source_id: r.externalId,
     });
   }
   return { rows, skipped };
