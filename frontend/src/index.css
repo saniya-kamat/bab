@@ -11,6 +11,7 @@
   --wait: #7a4a00;
   --bad: #8a1c1c;
   --error-bg: #fbeeee;
+  --hover: #f1ece3;
   --serif: Georgia, 'Times New Roman', serif;
   font: 16px/1.55 system-ui, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg);
@@ -30,11 +31,13 @@
     --wait: #e6c27a;
     --bad: #f0a5a5;
     --error-bg: #3a1f1f;
+    --hover: #2c2a27;
   }
 }
 
 body { margin: 0; }
 main { max-width: 56rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+main:has(.browse-layout) { max-width: 72rem; }
 h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
 h1 { font-size: 2rem; margin: 0 0 0.5rem; }
 h2 { font-size: 1.25rem; margin: 2rem 0 0.75rem; }
@@ -171,3 +174,53 @@ button.small { min-height: 2rem; padding: 0.2rem 0.75rem; font-size: 0.9rem; }
 .room-main { min-width: 0; }
 .meta { display: block; color: var(--muted); font-size: 0.9rem; }
 .tag { margin-left: 0.5rem; padding: 0 0.4rem; border: 1px solid currentColor; border-radius: 3px; font-size: 0.8rem; white-space: nowrap; }
+
+/* ---------- Browse page layout ---------- */
+.browse-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.browse-filters {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.browse-results {
+  min-width: 0; /* lets the room list and week calendar scroll inside the column instead of stretching it */
+}
+
+/* search box, capacity box, building select and datetime inputs all share one width */
+.browse-filters input:not([type="checkbox"]):not([type="radio"]),
+.browse-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.browse-filters select {
+  font: inherit;
+  padding: 0.5rem;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (max-width: 800px) {
+  .browse-layout {
+    grid-template-columns: 1fr;
+  }
+  .browse-filters {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
