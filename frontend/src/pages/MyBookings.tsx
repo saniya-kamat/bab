@@ -6,7 +6,7 @@ import { formatWhen } from "../lib/format";
 import BookingsTable from "../components/BookingsTable";
 import { EmptyState, ErrorMessage, LoadingMessage } from "../components/States";
 
-type Loaded = { upcoming: MyBooking[]; earlier: MyBooking[] };
+type Loaded = { upcoming: MyBooking[]; past: MyBooking[] };
 
 /**
  * show the current/past bookings for the current user
@@ -37,7 +37,7 @@ export default function MyBookings() {
           upcoming: rows
             .filter(isUpcoming)
             .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
-          earlier: rows.filter((b) => !isUpcoming(b)),
+          past: rows.filter((b) => !isUpcoming(b)),
         });
         setLoadError(null);
       })
@@ -74,7 +74,7 @@ export default function MyBookings() {
     }
   }
 
-  const total = data ? data.upcoming.length + data.earlier.length : 0;
+  const total = data ? data.upcoming.length + data.past.length : 0;
 
   return (
     <>
@@ -113,9 +113,9 @@ export default function MyBookings() {
             onCancel={handleCancel}
           />
           <BookingsTable
-            id="earlier-heading"
-            title="Earlier"
-            bookings={data.earlier}
+            id="past-heading"
+            title="Past"
+            bookings={data.past}
             emptyText="Nothing here yet."
           />
         </>

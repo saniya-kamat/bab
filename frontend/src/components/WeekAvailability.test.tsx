@@ -22,7 +22,7 @@ const onSelectRoom = vi.fn()
 const renderCalendar = (r = rooms) => render(<WeekAvailability rooms={r} onSelectRoom={onSelectRoom} />)
 
 beforeEach(() => {
-  // pin "now" to Wednesday Dec 9, 2026, so the grid opens on the week of Dec 7
+  // pin the "now" time to 12/9/26 so the calendar opens on this week
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-09T17:00:00Z'))
   hook.mockReturnValue({ blocks, loading: false, error: null })
@@ -34,7 +34,7 @@ describe('WeekAvailability', () => {
   it('renders a labeled table with a column for each day', () => {
     renderCalendar()
     expect(screen.getByRole('table', { name: /Availability for Dec 7 to Dec 13, 2026/ })).toBeInTheDocument()
-    expect(screen.getAllByRole('columnheader')).toHaveLength(8) // Room + 7 days
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8) // room + 7 days
     expect(screen.getAllByRole('row')).toHaveLength(3) // header + 2 rooms
   })
 
@@ -124,7 +124,7 @@ describe('WeekAvailability', () => {
 
   it('has no automatically detectable accessibility violations', async () => {
     const { container } = renderCalendar()
-    // jsdom cannot compute colors, so contrast is checked in the browser with the axe extension instead
+    // check contrast in the browser with the axe extension instead
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(results.violations).toEqual([])
   })

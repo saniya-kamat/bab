@@ -6,7 +6,7 @@ import {
 } from '../lib/weekCalendar'
 import { ErrorMessage, LoadingMessage } from './States'
 
-const MAX_ROOMS = 20 // keep the grid readable, narrow with filters
+const MAX_ROOMS = 20 // keep the grid readable, only 20 - narrow with filters
 
 type CalRoom = { id: string; name: string; building_name: string; on_kass_live: boolean }
 interface Props {
