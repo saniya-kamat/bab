@@ -150,68 +150,76 @@ export default function Browse() {
   return (
     <>
       <h1>Find a room</h1>
-      <RoomFilters
-        rooms={catalog}
-        matchCount={shown.length}
-        value={filters}
-        onChange={setFilters}
-      />
-      {isRole(role) && (
-        <RecommendedRooms
-          items={recommended}
-          groupSize={groupSize}
-          buildingChoices={located.map(b => ({ id: b.id, name: b.name }))}
-          nearId={nearId}
-          onNearChange={setNearId}
-          onSelect={setSelectedId}
-        />
-      )}
 
-      <section className="panel" aria-labelledby="rooms-heading">
-        <div className="panel-head">
-          <h2 id="rooms-heading">Rooms</h2>
-          <div className="toggle" role="group" aria-label="Results view">
-            <button type="button" className="small" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
-            <button type="button" className="small" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}>Week calendar</button>
-          </div>
-        </div>
-        {loading && <p role="status" className="muted">Loading rooms…</p>}
-        {view === 'list' ? (
-          shown.length === 0 ? (
-            <p>No rooms match your filters.</p>
-          ) : (
-            <div className="room-list" role="region" aria-label="Room results, scrollable" tabIndex={0}>
-              <ul className="rows">
-                {shown.map(r => (
-                  <li key={r.id} className="room-row">
-                    <div className="room-main">
-                      <strong>{r.building_name} {r.name}</strong>
-                      {!r.on_kass_live && <span className="tag">Not yet on B@B</span>}
-                      <span className="meta">
-                        {[
-                          r.capacity === null ? 'Capacity unknown' : `Capacity ${r.capacity}`,
-                          r.accessible ? 'Accessible' : null,
-                          r.equipment.length ? r.equipment.map(e => e.replace(/_/g, ' ')).join(', ') : null,
-                        ].filter(Boolean).join(' · ')}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="small secondary"
-                      onClick={() => setSelectedId(r.id)}
-                      aria-label={`View details for ${r.building_name} ${r.name}`}
-                    >
-                      View details
-                    </button>
-                  </li>
-                ))}
-              </ul>
+      <div className="browse-layout">
+        <aside className="browse-filters" aria-label="Filters">
+          <RoomFilters
+            rooms={catalog}
+            matchCount={shown.length}
+            value={filters}
+            onChange={setFilters}
+          />
+        </aside>
+
+        <div className="browse-results">
+          {isRole(role) && (
+            <RecommendedRooms
+              items={recommended}
+              groupSize={groupSize}
+              buildingChoices={located.map(b => ({ id: b.id, name: b.name }))}
+              nearId={nearId}
+              onNearChange={setNearId}
+              onSelect={setSelectedId}
+            />
+          )}
+
+          <section className="panel" aria-labelledby="rooms-heading">
+            <div className="panel-head">
+              <h2 id="rooms-heading">Rooms</h2>
+              <div className="toggle" role="group" aria-label="Results view">
+                <button type="button" className="small" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+                <button type="button" className="small" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}>Week calendar</button>
+              </div>
             </div>
-          )
-        ) : (
-          <WeekAvailability rooms={shown} onSelectRoom={setSelectedId} />
-        )}
-      </section>
+            {loading && <p role="status" className="muted">Loading rooms…</p>}
+            {view === 'list' ? (
+              shown.length === 0 ? (
+                <p>No rooms match your filters.</p>
+              ) : (
+                <div className="room-list" role="region" aria-label="Room results, scrollable" tabIndex={0}>
+                  <ul className="rows">
+                    {shown.map(r => (
+                      <li key={r.id} className="room-row">
+                        <div className="room-main">
+                          <strong>{r.building_name} {r.name}</strong>
+                          {!r.on_kass_live && <span className="tag">Not yet on B@B</span>}
+                          <span className="meta">
+                            {[
+                              r.capacity === null ? 'Capacity unknown' : `Capacity ${r.capacity}`,
+                              r.accessible ? 'Accessible' : null,
+                              r.equipment.length ? r.equipment.map(e => e.replace(/_/g, ' ')).join(', ') : null,
+                            ].filter(Boolean).join(' · ')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="small secondary"
+                          onClick={() => setSelectedId(r.id)}
+                          aria-label={`View details for ${r.building_name} ${r.name}`}
+                        >
+                          View details
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            ) : (
+              <WeekAvailability rooms={shown} onSelectRoom={setSelectedId} />
+            )}
+          </section>
+        </div>
+      </div>
 
       {selected && (
         <RoomDetail
