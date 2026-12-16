@@ -53,19 +53,21 @@ describe("RoomList", () => {
 
 describe("BuildingList (the list alternative to the map)", () => {
   const summaries = summarizeBuildings(buildings, rooms, new Set(["r1", "r2", "r4"]), new Set(["r2"]));
-  it("shows the same facts as the markers, and selects with the keyboard", async () => {
+  it("shows the same facts as the markers, and selects a building", async () => {
     const onSelect = vi.fn();
     render(<BuildingList summaries={summaries} selectedId={null} suggestedIds={new Set(["b2"])} onSelect={onSelect} onClear={() => {}} />);
-    const mock = screen.getByRole("button", { name: "Mock Hall, 2 free, 1 saved" });
-    mock.focus();
-    await userEvent.keyboard("{Enter}");
+    const dropdown = screen.getByRole("combobox", { name: "Buildings" });
+    await userEvent.selectOptions(dropdown, screen.getByRole("option", { name: "Mock Hall · 2 free · 1 saved" }));
     expect(onSelect).toHaveBeenCalledWith("b1");
-    expect(screen.getByRole("button", { name: "Fake Science Center, 1 free, suggested" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "No-Coords Annex, 0 free, not shown on map" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Fake Science Center · 1 free · Suggested" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "No-Coords Annex · 0 free · not shown on map" })).toBeInTheDocument();
   });
-  it("marks the selected building with aria-pressed", () => {
-    render(<BuildingList summaries={summaries} selectedId="b1" onSelect={() => {}} onClear={() => {}} />);
-    expect(screen.getByRole("button", { name: /Mock Hall/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "All buildings" })).toHaveAttribute("aria-pressed", "false");
+  it("shows the selected building, and clears it with All buildings", async () => {
+    const onClear = vi.fn();
+    render(<BuildingList summaries={summaries} selectedId="b1" onSelect={() => {}} onClear={onClear} />);
+    const dropdown = screen.getByRole("combobox", { name: "Buildings" });
+    expect(dropdown).toHaveValue("b1");
+    await userEvent.selectOptions(dropdown, "All buildings");
+    expect(onClear).toHaveBeenCalledOnce();
   });
 });

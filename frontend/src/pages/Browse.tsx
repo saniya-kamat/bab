@@ -37,7 +37,8 @@ export default function Browse() {
   // the full unfiltered list, make sure this doesn't shrink even as we apply filters
   const [catalog, setCatalog] = useState<RoomDetailData[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  // which search the results on screen are for (null = nothing loaded yet)
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [nearId, setNearId] = useState('')
@@ -60,12 +61,14 @@ export default function Browse() {
   const nameById = useMemo(() => new Map(buildings.map(b => [b.id, b.name])), [buildings])
   const idByName = useMemo(() => new Map(buildings.map(b => [b.name, b.id])), [buildings])
   const timeError = availabilityError(filters)
+  const query = JSON.stringify([filters.minCapacity, filters.building, filters.accessibleOnly, filters.equipment,
+    filters.availableFrom, filters.availableTo])
+  const loading = !timeError && loadedQuery !== query
 
   // server-side filters go through search_rooms: capacity, building, equipment, accessibility, time window
   useEffect(() => {
     if (buildings.length === 0 || timeError) return
     let cancelled = false
-    setLoading(true)
     const args: Record<string, unknown> = { p_equipment: filters.equipment }
     if (filters.minCapacity !== null) args.p_min_capacity = filters.minCapacity
     if (filters.building) args.p_building_id = idByName.get(filters.building)
@@ -76,7 +79,7 @@ export default function Browse() {
     }
     supabase.rpc('search_rooms', args as never).then(({ data, error }) => {
       if (cancelled) return
-      setLoading(false)
+      setLoadedQuery(query)
       if (error) { setError(error.message); return }
       const rows = (data as unknown as RoomRow[]) ?? []
       setError(null)
@@ -100,13 +103,14 @@ export default function Browse() {
       if (unfiltered) setCatalog(mapped)
     })
     return () => { cancelled = true }
-  }, [buildings, idByName, nameById, timeError, filters.minCapacity, filters.building, filters.accessibleOnly,
+  }, [buildings, idByName, nameById, timeError, query, filters.minCapacity, filters.building, filters.accessibleOnly,
       filters.equipment, filters.availableFrom, filters.availableTo])
 
   const shown = useMemo(() => filterRooms(rooms, filters), [rooms, filters])
   const selected = shown.find(r => r.id === selectedId) ?? null
 
-  useEffect(() => { if (selected) headingRef.current?.focus() }, [selected?.id])
+  const openRoomId = selected?.id
+  useEffect(() => { if (openRoomId) headingRef.current?.focus() }, [openRoomId])
 
   // recommendations section - rank the rooms post filtering (only rooms bookable on B@B)
   const located = useMemo(
