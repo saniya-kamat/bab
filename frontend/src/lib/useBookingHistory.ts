@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { useAuth } from '../auth/useAuth'
 
+// one shared empty object, so "no counts" doesn't look like a change on every render
+const NO_COUNTS: Record<string, number> = {}
+
 /**
  * Signals about the signed-in user for the recommender:
  * - personalCounts: how often they booked each room
@@ -12,7 +15,8 @@ export function useBookingHistory() {
   const { user } = useAuth()
   const [personalCounts, setPersonalCounts] = useState<Record<string, number>>({})
   const [lastRoomId, setLastRoomId] = useState<string | null>(null)
-  const [cobookingCounts, setCobookingCounts] = useState<Record<string, number>>({})
+  // remember which room the counts are for, so counts from an old room are never used
+  const [cobooking, setCobooking] = useState<{ roomId: string; counts: Record<string, number> } | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -35,20 +39,18 @@ export function useBookingHistory() {
   }, [user])
 
   useEffect(() => {
-    if (!lastRoomId) {
-      setCobookingCounts({})
-      return
-    }
+    if (!lastRoomId) return
     let cancelled = false
     supabase.rpc('cobooking_pairs', { p_room: lastRoomId } as never).then(({ data }) => {
       if (cancelled) return
       const rows = (data as unknown as { other_room_id: string; user_count: number }[]) ?? []
       const counts: Record<string, number> = {}
       for (const r of rows) counts[r.other_room_id] = r.user_count
-      setCobookingCounts(counts)
+      setCobooking({ roomId: lastRoomId, counts })
     })
     return () => { cancelled = true }
   }, [lastRoomId])
 
+  const cobookingCounts = cobooking && cobooking.roomId === lastRoomId ? cobooking.counts : NO_COUNTS
   return { personalCounts, cobookingCounts, lastRoomId }
 }

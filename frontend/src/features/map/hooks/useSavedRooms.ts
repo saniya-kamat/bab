@@ -5,7 +5,8 @@ import { fetchSavedRoomIds, saveRoom, unsaveRoom } from "../savedRooms";
 /** Saved room ids for the signed-in user, with optimistic toggle that rolls back on failure. */
 export function useSavedRooms(client: SupabaseClient, userId: string) {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  // whose saved rooms are loaded; still loading if it is not the current user
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const savedRef = useRef(savedIds);
 
@@ -16,7 +17,6 @@ export function useSavedRooms(client: SupabaseClient, userId: string) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     fetchSavedRoomIds(client)
       .then((ids) => {
         if (cancelled) return;
@@ -27,7 +27,7 @@ export function useSavedRooms(client: SupabaseClient, userId: string) {
         if (!cancelled) setError("Could not load your saved rooms.");
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedFor(userId);
       });
     return () => {
       cancelled = true;
@@ -56,5 +56,5 @@ export function useSavedRooms(client: SupabaseClient, userId: string) {
     [client, userId, commit],
   );
 
-  return { savedIds, loading, error, toggle };
+  return { savedIds, loading: loadedFor !== userId, error, toggle };
 }

@@ -45,10 +45,11 @@ describe("MapPage", () => {
     const { client } = fakeClient();
     render(<MapPage client={client} userId="u1" />);
     expect(await screen.findByText("3 rooms available")).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: /^Mock Hall, 2 free/ })[0]);
+    const dropdown = screen.getByRole("combobox", { name: "Buildings" });
+    await userEvent.selectOptions(dropdown, screen.getByRole("option", { name: /^Mock Hall · 2 free/ }));
     expect(await screen.findByText("2 rooms available")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Available rooms in Mock Hall" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "All buildings" }));
+    await userEvent.selectOptions(dropdown, "All buildings");
     expect(await screen.findByText("3 rooms available")).toBeInTheDocument();
   });
 
@@ -59,7 +60,7 @@ describe("MapPage", () => {
     expect(saved.has("r2")).toBe(true);
     const panel = screen.getByRole("region", { name: "Saved rooms" });
     expect(within(panel).getByText("MOCK 101")).toBeInTheDocument();
-    expect(await screen.findAllByRole("button", { name: /^Mock Hall, 2 free, 1 saved/ })).not.toHaveLength(0);
+    expect(await screen.findByRole("button", { name: /^Mock Hall: 2 free\..* 1 saved\./ })).toBeInTheDocument();
   });
 
   it("shows a specific error for a bad time window and does not query with it", async () => {

@@ -8,12 +8,12 @@ export function useMapData(client: SupabaseClient, window: TimeWindow) {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [availableIds, setAvailableIds] = useState<Set<string>>(new Set());
   const [loadingStatic, setLoadingStatic] = useState(true);
-  const [loadingAvailability, setLoadingAvailability] = useState(true);
+  // which time window the availability on screen is for; still loading if it is not the current one
+  const [loadedWindow, setLoadedWindow] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoadingStatic(true);
     Promise.all([
       client.from("buildings").select("*").order("name"),
       client.from("rooms").select("*").order("name"),
@@ -37,9 +37,9 @@ export function useMapData(client: SupabaseClient, window: TimeWindow) {
 
   const startMs = window.start.getTime();
   const endMs = window.end.getTime();
+  const windowKey = `${startMs}-${endMs}`;
   useEffect(() => {
     let cancelled = false;
-    setLoadingAvailability(true);
     Promise.resolve(
       client.rpc("search_rooms", {
         p_start: new Date(startMs).toISOString(),
@@ -56,12 +56,12 @@ export function useMapData(client: SupabaseClient, window: TimeWindow) {
         if (!cancelled) setError("Could not check room availability.");
       })
       .finally(() => {
-        if (!cancelled) setLoadingAvailability(false);
+        if (!cancelled) setLoadedWindow(windowKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [client, startMs, endMs]);
+  }, [client, startMs, endMs, windowKey]);
 
-  return { buildings, rooms, availableIds, loading: loadingStatic || loadingAvailability, error };
+  return { buildings, rooms, availableIds, loading: loadingStatic || loadedWindow !== windowKey, error };
 }

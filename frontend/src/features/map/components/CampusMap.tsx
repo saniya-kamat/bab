@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { BuildingMarker, markerId } from "./BuildingMarker";
+import { BuildingMarker } from "./BuildingMarker";
+import { markerId } from "../lib/markerId";
 import type { BuildingSummary } from "../types";
 
 const DEFAULT_CENTER: [number, number] = [-71.4025, 41.8268]; // College Hill, Providence
@@ -131,7 +132,6 @@ export function CampusMap({
 
   return (
     // The wrapper only listens for Esc bubbling up from the focusable buttons inside it.
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div className="bab-map" onKeyDown={onKeyDown}>
       <div ref={containerRef} className="bab-map__canvas" />
       {placed.map((s) => {

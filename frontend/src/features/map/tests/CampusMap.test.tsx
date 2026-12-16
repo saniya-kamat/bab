@@ -3,7 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CampusMap } from "../components/CampusMap";
-import { BuildingMarker, markerId } from "../components/BuildingMarker";
+import { BuildingMarker } from "../components/BuildingMarker";
+import { markerId } from "../lib/markerId";
 import { summarizeBuildings } from "../lib/availability";
 import { buildings, rooms } from "../fixtures";
 

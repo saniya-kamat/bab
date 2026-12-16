@@ -1,7 +1,6 @@
 import { LEVEL_TEXT, availabilityLevel } from "../lib/availabilityLevel";
+import { markerId } from "../lib/markerId";
 import type { BuildingSummary } from "../types";
-
-export const markerId = (buildingId: string) => `bab-marker-${buildingId}`;
 
 interface Props {
   summary: BuildingSummary;
