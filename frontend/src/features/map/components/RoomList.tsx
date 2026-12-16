@@ -23,19 +23,22 @@ export function RoomList({ title, rooms, buildingNames, availableIds, savedIds, 
       {!loading && rooms.length === 0 ? (
         <p>No rooms are available here for this time. Try another building or time window.</p>
       ) : (
-        <ul className="bab-list">
-          {rooms.map((room) => (
-            <li key={room.id}>
-              <RoomCard
-                room={room}
-                buildingName={buildingNames.get(room.building_id)}
-                available={availableIds.has(room.id)}
-                saved={savedIds.has(room.id)}
-                onToggleSave={onToggleSave}
-              />
-            </li>
-          ))}
-        </ul>
+        // its own scroll box so a long list doesn't stretch the page (focusable so arrow keys can scroll it)
+        <div className="bab-scroll" role="region" aria-label="Available rooms, scrollable" tabIndex={0}>
+          <ul className="bab-list">
+            {rooms.map((room) => (
+              <li key={room.id}>
+                <RoomCard
+                  room={room}
+                  buildingName={buildingNames.get(room.building_id)}
+                  available={availableIds.has(room.id)}
+                  saved={savedIds.has(room.id)}
+                  onToggleSave={onToggleSave}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

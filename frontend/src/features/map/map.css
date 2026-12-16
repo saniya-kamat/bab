@@ -17,6 +17,10 @@
 .bab-building { width: 100%; text-align: left; margin-top: 8px; }
 .bab-pin:focus-visible, .bab-btn:focus-visible, .bab-window input:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
 .bab-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+/* long lists scroll inside their own box; short ones stay their natural height */
+.bab-scroll { max-height: 34rem; overflow-y: auto; padding: 8px; border: 1px solid #c9bfb3; border-radius: 8px; }
+.bab-scroll--short { max-height: 18rem; }
+.bab-scroll:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
 .bab-room { border: 1px solid #c9bfb3; border-radius: 8px; padding: 12px; background: #fff; }
 .bab-room p { margin: 4px 0; }
 .bab-room__name { margin: 0 0 4px; font-size: 1.05rem; }

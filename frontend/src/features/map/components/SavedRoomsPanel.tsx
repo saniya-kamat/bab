@@ -18,19 +18,22 @@ export function SavedRoomsPanel({ rooms, buildingNames, availableIds, loading, o
       ) : rooms.length === 0 ? (
         <p>You have not saved any rooms yet. Choose “Save room” on a room to keep it here.</p>
       ) : (
-        <ul className="bab-list">
-          {rooms.map((room) => (
-            <li key={room.id}>
-              <RoomCard
-                room={room}
-                buildingName={buildingNames.get(room.building_id)}
-                available={availableIds.has(room.id)}
-                saved
-                onToggleSave={onToggleSave}
-              />
-            </li>
-          ))}
-        </ul>
+        // its own scroll box so a long list doesn't stretch the page (focusable so arrow keys can scroll it)
+        <div className="bab-scroll bab-scroll--short" role="region" aria-label="Saved rooms, scrollable" tabIndex={0}>
+          <ul className="bab-list">
+            {rooms.map((room) => (
+              <li key={room.id}>
+                <RoomCard
+                  room={room}
+                  buildingName={buildingNames.get(room.building_id)}
+                  available={availableIds.has(room.id)}
+                  saved
+                  onToggleSave={onToggleSave}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

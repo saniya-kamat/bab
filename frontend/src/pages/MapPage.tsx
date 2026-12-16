@@ -158,6 +158,15 @@ export function MapPage({
             onClear={() => setSelectedId(null)}
           />
 
+          {/* above the room list, so you don't have to scroll past every room to find them */}
+          <SavedRoomsPanel
+            rooms={savedRooms}
+            buildingNames={buildingNames}
+            availableIds={availableIds}
+            loading={saved.loading}
+            onToggleSave={saved.toggle}
+          />
+
           <RoomList
             title={
               selectedName
@@ -169,14 +178,6 @@ export function MapPage({
             availableIds={availableIds}
             savedIds={saved.savedIds}
             loading={loading}
-            onToggleSave={saved.toggle}
-          />
-
-          <SavedRoomsPanel
-            rooms={savedRooms}
-            buildingNames={buildingNames}
-            availableIds={availableIds}
-            loading={saved.loading}
             onToggleSave={saved.toggle}
           />
         </div>

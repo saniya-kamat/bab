@@ -63,6 +63,15 @@ describe("MapPage", () => {
     expect(await screen.findByRole("button", { name: /^Mock Hall: 2 free\..* 1 saved\./ })).toBeInTheDocument();
   });
 
+  it("puts Saved rooms above the available rooms, so it isn't buried under a long list", async () => {
+    const { client } = fakeClient();
+    render(<MapPage client={client} userId="u1" />);
+    await screen.findByText("3 rooms available");
+    const saved = screen.getByRole("heading", { name: "Saved rooms" });
+    const available = screen.getByRole("heading", { name: "Available rooms in all buildings" });
+    expect(saved.compareDocumentPosition(available) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows a specific error for a bad time window and does not query with it", async () => {
     const { client, rpc } = fakeClient();
     render(<MapPage client={client} userId="u1" />);
